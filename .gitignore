@@ -1,0 +1,5 @@
+# Temporary and build files
+powershell.exe
+screenshots/
+.DS_Store
+Thumbs.db

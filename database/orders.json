@@ -1,0 +1,33 @@
+{
+    "D8-261126-9164": {
+        "order_code": "D8-261126-9164",
+        "customer_name": "AFGAN",
+        "delivery_table": "LT2 INDOOR\/012",
+        "items": [
+            {
+                "item_id": "7c829d72ce34a388c9d8a2bbb32e107b",
+                "product_id": 1,
+                "name": "Cappucino",
+                "category": "BEVERAGES",
+                "subcategory": "classic",
+                "image": "products\/cappuccino.png",
+                "unit_price": 25000,
+                "quantity": 2,
+                "options": {
+                    "temperature": "Iced",
+                    "sweetness": "Less Sweet (70%)"
+                },
+                "notes": "Extra hot, less sweet",
+                "total_price": 50000
+            }
+        ],
+        "subtotal": 50000,
+        "total": 50000,
+        "payment_method": "qris",
+        "payment_status": "paid",
+        "order_status": "completed",
+        "created_at": "2026-11-26 08:43:33",
+        "updated_at": "2026-11-26 08:43:33",
+        "previous_table": "LT1 OUTDOOR\/003"
+    }
+}
