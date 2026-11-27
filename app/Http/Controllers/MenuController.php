@@ -32,6 +32,7 @@ class MenuController extends Controller
 
         $cartCount = Cart::getItemCount();
         $cartTotal = Cart::getTotal();
+        $cartItems = Cart::getItems();
 
         return view('customer.menu', [
             'category' => $category,
@@ -43,7 +44,8 @@ class MenuController extends Controller
             'previousName' => $previousName,
             'showWelcomeModal' => $showWelcomeModal,
             'cartCount' => $cartCount,
-            'cartTotal' => $cartTotal
+            'cartTotal' => $cartTotal,
+            'cartItems' => $cartItems
         ]);
     }
 

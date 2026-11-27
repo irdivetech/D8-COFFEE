@@ -3,17 +3,127 @@
 @section('content')
 <!-- FRAME 7 — MENU CATALOG -->
 
-@include('components.header_dinein', [
+<!-- DESKTOP TOP HEADER -->
+@include('components.desktop_header', [
     'table' => $table,
     'customerName' => $customerName,
     'category' => $category,
     'subcategory' => $subcategory,
-    'search' => $search
+    'search' => $search,
+    'cartCount' => $cartCount
 ])
 
-@include('components.category_tabs', ['category' => $category])
+<!-- MOBILE TOP HEADER (Frame 7 Mobile) -->
+<div class="d-block d-lg-none">
+  @include('components.header_dinein', [
+      'table' => $table,
+      'customerName' => $customerName,
+      'category' => $category,
+      'subcategory' => $subcategory,
+      'search' => $search
+  ])
 
-<main class="menu-body-layout">
+  @include('components.category_tabs', ['category' => $category])
+</div>
+
+<!-- ============================================== -->
+<!-- 1. DESKTOP SPLIT-VIEW LAYOUT (>= 992px)        -->
+<!-- ============================================== -->
+<div class="d-none d-lg-block container-fluid px-4 py-4 desktop-menu-wrapper">
+  
+  <!-- Desktop Category Tabs & Subcategories Row -->
+  <div class="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
+    <div class="d-flex align-items-center gap-4">
+      @php 
+        $currentCat = strtoupper($category ?? 'BEVERAGES');
+        $cats = ['BEVERAGES', 'PASTRY', 'FOODS'];
+      @endphp
+      @foreach ($cats as $cat)
+        <a href="{{ route('menu', ['category' => $cat]) }}" 
+           class="desktop-cat-tab text-decoration-none fw-bold fs-6 pb-2 {{ $currentCat === $cat ? 'active' : '' }}">
+          {{ $cat }}
+        </a>
+      @endforeach
+    </div>
+
+    <div class="text-muted small">
+      Showing <strong>{{ count($products) }}</strong> signature items
+    </div>
+  </div>
+
+  <!-- Desktop Subcategory Chips (for Beverages) -->
+  @include('components.desktop_subcategory_nav', [
+      'category' => $category,
+      'subcategory' => $subcategory
+  ])
+
+  <!-- 2-Column Split View: Menu Catalog Grid (Left) + Persistent Cart (Right) -->
+  <div class="row g-4 mt-1">
+    
+    <!-- Left Column: Products Grid -->
+    <div class="col-lg-8 col-xl-8">
+      
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="fs-4 fw-bold text-d8-navy font-serif m-0">
+          @if (!empty($search))
+            Search Results for "{{ $search }}"
+          @elseif ($category === 'BEVERAGES')
+            @php
+              $subLabels = [
+                  'classic' => 'Classic Coffee',
+                  'slow_bar' => 'Slow Bar Manual Brew',
+                  'cloud_series' => 'Cloud Series Signature',
+                  'dirty_coffee' => 'Dirty Coffee Creations',
+                  'sparkling_coffee' => 'Sparkling Coffee Refreshment',
+                  'tea' => 'Artisan Whole Leaf Tea'
+              ];
+            @endphp
+            {{ $subLabels[$subcategory] ?? 'Classic Coffee' }}
+          @else
+            {{ ucfirst(strtolower($category)) }} Selection
+          @endif
+        </h2>
+      </div>
+
+      @if ($products->isEmpty())
+        <div class="card border-0 bg-light text-center py-5 rounded-4">
+          <i class="bi bi-cup-hot text-muted" style="font-size: 3rem;"></i>
+          <p class="text-muted mt-3 fs-6">No menu items found in this section.</p>
+          <div>
+            <a href="{{ route('menu') }}" class="btn btn-d8-navy rounded-pill px-4">Reset Menu Filter</a>
+          </div>
+        </div>
+      @else
+        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+          @foreach ($products as $product)
+            <div class="col">
+              @include('components.desktop_product_card', ['product' => $product])
+            </div>
+          @endforeach
+        </div>
+      @endif
+
+    </div>
+
+    <!-- Right Column: Persistent Live Cart Sidebar -->
+    <div class="col-lg-4 col-xl-4">
+      @include('components.desktop_cart_sidebar', [
+          'table' => $table,
+          'customerName' => $customerName,
+          'cartCount' => $cartCount,
+          'cartTotal' => $cartTotal,
+          'cartItems' => $cartItems
+      ])
+    </div>
+
+  </div>
+
+</div>
+
+<!-- ============================================== -->
+<!-- 2. MOBILE CATALOG LAYOUT (< 992px) — FRAME 7    -->
+<!-- ============================================== -->
+<main class="menu-body-layout d-flex d-lg-none">
   @include('components.subcategory_nav', [
       'category' => $category,
       'subcategory' => $subcategory
@@ -22,7 +132,7 @@
   <section class="product-catalog-area">
     <h2 class="catalog-section-title">
       @if (!empty($search))
-        Search Results for "{{ $search }}"
+        Search: "{{ $search }}"
       @elseif ($category === 'BEVERAGES')
         @php
           $subLabels = [
@@ -56,12 +166,16 @@
   </section>
 </main>
 
-@include('components.order_footer', [
-    'cartCount' => $cartCount,
-    'cartTotal' => $cartTotal,
-    'backUrl' => route('home')
-])
+<!-- MOBILE FIXED ORDERING FOOTER (Frame 7 Mobile) -->
+<div class="d-block d-lg-none">
+  @include('components.order_footer', [
+      'cartCount' => $cartCount,
+      'cartTotal' => $cartTotal,
+      'backUrl' => route('home')
+  ])
+</div>
 
+<!-- Welcome Modal (Both Mobile & Desktop) -->
 <div id="welcomeModalContainer" data-auto-show="{{ $showWelcomeModal ? 'true' : 'false' }}">
   @include('components.welcome_modal', [
       'table' => $table,
