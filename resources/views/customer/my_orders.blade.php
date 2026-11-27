@@ -50,7 +50,7 @@
 
   <h3 class="fw-bold fs-6 text-d8-navy mb-3">Your Recent Orders</h3>
 
-  @if (empty($orders))
+  @if ($orders->isEmpty())
     <div class="text-center py-5">
       <i class="bi bi-clock-history text-muted" style="font-size: 3rem;"></i>
       <p class="text-muted mt-3 small">You have no active guest orders yet.</p>

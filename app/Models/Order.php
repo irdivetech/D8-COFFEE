@@ -2,134 +2,158 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 use App\Helpers\Format;
 
-class Order
+class Order extends Model
 {
-    private static function storagePath(): string
+    protected $fillable = [
+        'order_code',
+        'customer_name',
+        'delivery_table',
+        'previous_table',
+        'subtotal',
+        'total',
+        'payment_method',
+        'payment_status',
+        'order_status',
+        'notes',
+        'paid_at'
+    ];
+
+    protected $casts = [
+        'subtotal' => 'float',
+        'total' => 'float',
+        'paid_at' => 'datetime',
+    ];
+
+    public function items(): HasMany
     {
-        return database_path('orders.json');
+        return $this->hasMany(OrderItem::class);
     }
 
-    private static function loadOrders(): array
+    public static function findByCode(string $code): ?self
     {
-        $path = self::storagePath();
-        if (file_exists($path)) {
-            $json = file_get_contents($path);
-            $data = json_decode($json, true);
-            if (is_array($data)) {
-                return $data;
+        return self::where('order_code', $code)->with('items')->first();
+    }
+
+    /**
+     * Static helper find that accepts order_code or primary key id
+     */
+    public static function find($id, $columns = ['*'])
+    {
+        if (is_string($id) && !is_numeric($id)) {
+            return self::findByCode($id);
+        }
+        return parent::find($id, $columns);
+    }
+
+    /**
+     * Create order with items in MySQL transaction
+     */
+    public static function createWithItems(array $orderData, array $cartItems): self
+    {
+        return DB::transaction(function () use ($orderData, $cartItems) {
+            $orderCode = $orderData['order_code'] ?? Format::generateOrderCode();
+            $customerName = trim($orderData['customer_name'] ?? (session('customer_name') ?? 'AFGAN'));
+            $table = trim($orderData['delivery_table'] ?? ($orderData['table'] ?? (session('active_table') ?? 'LT1 OUTDOOR/003')));
+            $subtotal = (float) ($orderData['subtotal'] ?? 0);
+            $total = (float) ($orderData['total'] ?? $subtotal);
+            $paymentMethod = $orderData['payment_method'] ?? 'qris';
+            $paymentStatus = $orderData['payment_status'] ?? 'pending';
+            $orderStatus = $orderData['order_status'] ?? 'confirmed';
+
+            $order = self::create([
+                'order_code' => $orderCode,
+                'customer_name' => $customerName,
+                'delivery_table' => $table,
+                'previous_table' => null,
+                'subtotal' => $subtotal,
+                'total' => $total,
+                'payment_method' => $paymentMethod,
+                'payment_status' => $paymentStatus,
+                'order_status' => $orderStatus,
+                'notes' => $orderData['notes'] ?? null,
+                'paid_at' => ($paymentStatus === 'paid') ? now() : null,
+            ]);
+
+            foreach ($cartItems as $item) {
+                OrderItem::create([
+                    'order_id' => $order->id,
+                    'product_id' => $item['product_id'] ?? null,
+                    'product_name' => $item['name'] ?? 'Custom Item',
+                    'unit_price' => (float) ($item['unit_price'] ?? 0),
+                    'quantity' => (int) ($item['quantity'] ?? 1),
+                    'total_price' => (float) ($item['total_price'] ?? 0),
+                    'selected_options' => $item['options'] ?? [],
+                    'notes' => $item['notes'] ?? null,
+                ]);
+            }
+
+            // Record into guest session lookup
+            $guestOrders = session('guest_orders', []);
+            $guestOrders[] = $orderCode;
+            session(['guest_orders' => array_unique($guestOrders)]);
+
+            return $order->load('items');
+        });
+    }
+
+    /**
+     * Update status in MySQL
+     */
+    public static function updateStatus(string $code, string $orderStatus, ?string $paymentStatus = null): bool
+    {
+        $order = self::findByCode($code);
+        if (!$order) {
+            return false;
+        }
+
+        $order->order_status = $orderStatus;
+        if ($paymentStatus !== null) {
+            $order->payment_status = $paymentStatus;
+            if ($paymentStatus === 'paid' && !$order->paid_at) {
+                $order->paid_at = now();
             }
         }
-        return [];
+
+        return $order->save();
     }
 
-    private static function saveOrders(array $orders): void
+    /**
+     * Change delivery table for this specific order only in MySQL
+     */
+    public static function changeTable(string $code, string $newTable): bool
     {
-        $path = self::storagePath();
-        $dir = dirname($path);
-        if (!is_dir($dir)) {
-            mkdir($dir, 0777, true);
-        }
-        file_put_contents($path, json_encode($orders, JSON_PRETTY_PRINT));
-    }
-
-    public static function create(array $orderData): array
-    {
-        $orders = self::loadOrders();
-        
-        $orderCode = $orderData['order_code'] ?? Format::generateOrderCode();
-        $customerName = trim($orderData['customer_name'] ?? (session('customer_name') ?? 'AFGAN'));
-        $table = trim($orderData['table'] ?? (session('active_table') ?? 'LT1 OUTDOOR/003'));
-        $items = $orderData['items'] ?? Cart::getItems();
-        $subtotal = (float) ($orderData['subtotal'] ?? Cart::getSubtotal());
-        $total = $subtotal;
-        $paymentMethod = $orderData['payment_method'] ?? 'qris';
-        $paymentStatus = $orderData['payment_status'] ?? 'pending';
-        $orderStatus = $orderData['order_status'] ?? 'confirmed';
-
-        $order = [
-            'order_code' => $orderCode,
-            'customer_name' => $customerName,
-            'delivery_table' => $table,
-            'items' => array_values($items),
-            'subtotal' => $subtotal,
-            'total' => $total,
-            'payment_method' => $paymentMethod,
-            'payment_status' => $paymentStatus,
-            'order_status' => $orderStatus,
-            'created_at' => date('Y-m-d H:i:s'),
-            'updated_at' => date('Y-m-d H:i:s')
-        ];
-
-        $orders[$orderCode] = $order;
-        self::saveOrders($orders);
-
-        // Track in current guest session
-        $guestOrders = session('guest_orders', []);
-        if (!in_array($orderCode, $guestOrders)) {
-            array_unshift($guestOrders, $orderCode);
-            session(['guest_orders' => $guestOrders]);
+        $order = self::findByCode($code);
+        if (!$order) {
+            return false;
         }
 
-        return $order;
+        $order->previous_table = $order->delivery_table;
+        $order->delivery_table = trim($newTable);
+        return $order->save();
     }
 
-    public static function find(string $orderCode): ?array
-    {
-        $orders = self::loadOrders();
-        return $orders[$orderCode] ?? null;
-    }
-
-    public static function updateStatus(string $orderCode, string $orderStatus, ?string $paymentStatus = null): ?array
-    {
-        $orders = self::loadOrders();
-        if (!isset($orders[$orderCode])) {
-            return null;
-        }
-
-        $orders[$orderCode]['order_status'] = $orderStatus;
-        if ($paymentStatus !== null) {
-            $orders[$orderCode]['payment_status'] = $paymentStatus;
-        }
-        $orders[$orderCode]['updated_at'] = date('Y-m-d H:i:s');
-
-        self::saveOrders($orders);
-        return $orders[$orderCode];
-    }
-
-    public static function changeTable(string $orderCode, string $newTable): ?array
-    {
-        $orders = self::loadOrders();
-        if (!isset($orders[$orderCode])) {
-            return null;
-        }
-
-        $orders[$orderCode]['previous_table'] = $orders[$orderCode]['delivery_table'];
-        $orders[$orderCode]['delivery_table'] = trim($newTable);
-        $orders[$orderCode]['updated_at'] = date('Y-m-d H:i:s');
-
-        self::saveOrders($orders);
-        return $orders[$orderCode];
-    }
-
-    public static function allForGuest(): array
+    /**
+     * Retrieve all orders for current guest
+     */
+    public static function allForGuest()
     {
         $guestCodes = session('guest_orders', []);
-        $orders = self::loadOrders();
-        $result = [];
-
-        foreach ($guestCodes as $code) {
-            if (isset($orders[$code])) {
-                $result[] = $orders[$code];
-            }
+        if (!empty($guestCodes)) {
+            return self::whereIn('order_code', $guestCodes)
+                ->with('items')
+                ->orderBy('id', 'desc')
+                ->get();
         }
 
-        return $result;
-    }
-
-    public static function getAll(): array
-    {
-        return array_values(self::loadOrders());
+        // Return latest 5 orders if no session
+        return self::with('items')
+            ->orderBy('id', 'desc')
+            ->limit(5)
+            ->get();
     }
 }

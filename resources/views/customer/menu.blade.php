@@ -40,7 +40,7 @@
       @endif
     </h2>
 
-    @if (empty($products))
+    @if ($products->isEmpty())
       <div class="text-center py-5">
         <i class="bi bi-cup-hot text-muted" style="font-size: 3rem;"></i>
         <p class="text-muted mt-3">No menu items found in this section.</p>

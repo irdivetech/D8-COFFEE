@@ -9,7 +9,7 @@ class ProductController extends Controller
 {
     public function show(string $id)
     {
-        $product = Product::find((int) $id);
+        $product = Product::with(['category', 'subcategory', 'optionsRelation'])->find((int) $id);
         if (!$product) {
             return redirect()->route('menu');
         }

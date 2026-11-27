@@ -17,7 +17,7 @@ class Cart
 
     public static function add(int $productId, int $quantity = 1, array $options = [], string $notes = ''): string
     {
-        $product = Product::find($productId);
+        $product = Product::with(['category', 'subcategory'])->find($productId);
         if (!$product) {
             throw new \Exception("Product not found");
         }
@@ -27,7 +27,24 @@ class Cart
         $itemId = self::generateItemId($productId, $options, $notes);
 
         $cart = session('cart', []);
-        $unitPrice = (float) $product['price'];
+        
+        // Calculate extra option prices from MySQL product_options
+        $extraPrice = 0.0;
+        if (!empty($options)) {
+            $optModels = ProductOption::where('product_id', $productId)->get();
+            foreach ($options as $optType => $optVal) {
+                // Remove price suffix if present e.g. "(+Rp 10.000)"
+                $cleanVal = trim(preg_replace('/\s*\(\+Rp.*?\)/i', '', $optVal));
+                $matched = $optModels->first(function ($m) use ($optType, $cleanVal) {
+                    return $m->option_type === $optType && $m->option_name === $cleanVal;
+                });
+                if ($matched) {
+                    $extraPrice += (float) $matched->extra_price;
+                }
+            }
+        }
+
+        $unitPrice = (float) $product->price + $extraPrice;
 
         if (isset($cart[$itemId])) {
             $cart[$itemId]['quantity'] += $quantity;
@@ -36,11 +53,12 @@ class Cart
             $cart[$itemId] = [
                 'item_id' => $itemId,
                 'product_id' => $productId,
-                'name' => $product['name'],
-                'category' => $product['category'],
-                'subcategory' => $product['subcategory'] ?? null,
-                'image' => $product['image'],
+                'name' => $product->name,
+                'category' => $product->category ? $product->category->name : 'BEVERAGES',
+                'subcategory' => $product->subcategory ? $product->subcategory->slug : null,
+                'image' => $product->image,
                 'unit_price' => $unitPrice,
+                'base_price' => (float) $product->price,
                 'quantity' => $quantity,
                 'options' => $options,
                 'notes' => $notes,
@@ -60,14 +78,13 @@ class Cart
         }
 
         if ($quantity <= 0) {
-            return self::remove($itemId);
-        }
-
-        $cart[$itemId]['quantity'] = $quantity;
-        $cart[$itemId]['total_price'] = $cart[$itemId]['quantity'] * $cart[$itemId]['unit_price'];
-
-        if ($notes !== null) {
-            $cart[$itemId]['notes'] = trim($notes);
+            unset($cart[$itemId]);
+        } else {
+            $cart[$itemId]['quantity'] = $quantity;
+            $cart[$itemId]['total_price'] = $quantity * $cart[$itemId]['unit_price'];
+            if ($notes !== null) {
+                $cart[$itemId]['notes'] = trim($notes);
+            }
         }
 
         session(['cart' => $cart]);
@@ -90,12 +107,27 @@ class Cart
         session()->forget('cart');
     }
 
+    public static function getCount(): int
+    {
+        $cart = self::getItems();
+        $total = 0;
+        foreach ($cart as $item) {
+            $total += (int) $item['quantity'];
+        }
+        return $total;
+    }
+
+    public static function getItemCount(): int
+    {
+        return self::getCount();
+    }
+
     public static function getSubtotal(): float
     {
-        $items = self::getItems();
+        $cart = self::getItems();
         $subtotal = 0.0;
-        foreach ($items as $item) {
-            $subtotal += (float) ($item['total_price'] ?? 0);
+        foreach ($cart as $item) {
+            $subtotal += (float) $item['total_price'];
         }
         return $subtotal;
     }
@@ -103,15 +135,5 @@ class Cart
     public static function getTotal(): float
     {
         return self::getSubtotal();
-    }
-
-    public static function getItemCount(): int
-    {
-        $items = self::getItems();
-        $count = 0;
-        foreach ($items as $item) {
-            $count += (int) ($item['quantity'] ?? 0);
-        }
-        return $count;
     }
 }

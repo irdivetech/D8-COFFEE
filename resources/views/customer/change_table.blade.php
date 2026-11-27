@@ -41,7 +41,8 @@
 
     <div class="row g-2 mb-4">
       @php
-        $tableOptions = [
+        $dbTables = \App\Models\DiningTable::where('is_active', true)->pluck('table_code')->toArray();
+        $tableOptions = !empty($dbTables) ? $dbTables : [
           'LT1 OUTDOOR/001', 'LT1 OUTDOOR/002', 'LT1 OUTDOOR/003', 'LT1 OUTDOOR/005',
           'LT2 INDOOR/010', 'LT2 INDOOR/011', 'LT2 INDOOR/012', 'LT2 INDOOR/015'
         ];

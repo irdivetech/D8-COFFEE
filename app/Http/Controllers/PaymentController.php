@@ -39,21 +39,21 @@ class PaymentController extends Controller
         $customerName = session('customer_name', 'AFGAN');
         $total = Cart::getTotal();
 
-        // Create independent transaction order
-        $order = Order::create([
+        // Create independent transaction order in MySQL
+        $order = Order::createWithItems([
             'order_code' => Format::generateOrderCode(),
             'customer_name' => $customerName,
-            'table' => $table,
-            'items' => $items,
+            'delivery_table' => $table,
             'subtotal' => $total,
+            'total' => $total,
             'payment_method' => $method,
             'payment_status' => 'pending',
             'order_status' => 'confirmed'
-        ]);
+        ], $items);
 
         Cart::clear();
 
-        return redirect()->route('payment.detail', ['code' => $order['order_code']]);
+        return redirect()->route('payment.detail', ['code' => $order->order_code]);
     }
 
     public function detail($code)
@@ -98,7 +98,7 @@ class PaymentController extends Controller
             return redirect()->route('menu');
         }
 
-        $status = $request->get('status', $order['payment_status'] ?? 'success');
+        $status = $request->get('status', 'success');
 
         return view('customer.payment_result', [
             'order' => $order,
