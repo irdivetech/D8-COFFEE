@@ -7,6 +7,15 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CashierController;
+use App\Http\Controllers\OwnerController;
+
+/*
+|--------------------------------------------------------------------------
+| CUSTOMER WEBSITE ROUTES (PHASE 1)
+|--------------------------------------------------------------------------
+*/
 
 // Frames 1–4: Splash, Home Carousel & My Orders
 Route::get('/', [HomeController::class, 'index'])->name('splash');
@@ -42,3 +51,44 @@ Route::post('/order/advance/{code}', [OrderController::class, 'advanceStage'])->
 Route::get('/order/change-table/{code}', [OrderController::class, 'changeTable'])->name('order.change-table');
 Route::post('/order/update-table/{code}', [OrderController::class, 'updateTable'])->name('order.update-table');
 Route::get('/order/completed/{code}', [OrderController::class, 'completed'])->name('order.completed');
+
+/*
+|--------------------------------------------------------------------------
+| STAFF AUTHENTICATION ROUTES
+|--------------------------------------------------------------------------
+*/
+Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+/*
+|--------------------------------------------------------------------------
+| CASHIER POS CONSOLE (FASE 3)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth'])->prefix('cashier')->group(function () {
+    Route::get('/', [CashierController::class, 'index'])->name('cashier.index');
+    Route::post('/direct-order', [CashierController::class, 'submitDirectOrder'])->name('cashier.direct-order');
+    Route::get('/orders', [CashierController::class, 'orders'])->name('cashier.orders');
+    Route::post('/orders/{id}/confirm-payment', [CashierController::class, 'confirmPayment'])->name('cashier.orders.confirm-payment');
+    Route::post('/orders/{id}/update-status', [CashierController::class, 'updateStatus'])->name('cashier.orders.update-status');
+    Route::get('/orders/{id}/print', [CashierController::class, 'printReceipt'])->name('cashier.orders.print');
+    Route::get('/tables', [CashierController::class, 'tables'])->name('cashier.tables');
+});
+
+/*
+|--------------------------------------------------------------------------
+| OWNER & EXECUTIVE MANAGEMENT DASHBOARD (FASE 4)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth'])->prefix('owner')->group(function () {
+    Route::get('/dashboard', [OwnerController::class, 'dashboard'])->name('owner.dashboard');
+    Route::get('/menu', [OwnerController::class, 'menu'])->name('owner.menu');
+    Route::post('/menu/toggle/{id}', [OwnerController::class, 'toggleProduct'])->name('owner.menu.toggle');
+    Route::post('/menu/store', [OwnerController::class, 'storeProduct'])->name('owner.menu.store');
+    Route::get('/tables', [OwnerController::class, 'tables'])->name('owner.tables');
+    Route::post('/tables/store', [OwnerController::class, 'storeTable'])->name('owner.tables.store');
+    Route::get('/tables/{id}/print-qr', [OwnerController::class, 'printTableQr'])->name('owner.tables.print-qr');
+    Route::get('/reports', [OwnerController::class, 'reports'])->name('owner.reports');
+    Route::get('/reports/export', [OwnerController::class, 'exportCsv'])->name('owner.reports.export');
+});
