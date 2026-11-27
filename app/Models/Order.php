@@ -2,14 +2,13 @@
 
 namespace App\Models;
 
-use App\Core\Session;
 use App\Helpers\Format;
 
 class Order
 {
     private static function storagePath(): string
     {
-        return __DIR__ . '/../../database/orders.json';
+        return database_path('orders.json');
     }
 
     private static function loadOrders(): array
@@ -40,8 +39,8 @@ class Order
         $orders = self::loadOrders();
         
         $orderCode = $orderData['order_code'] ?? Format::generateOrderCode();
-        $customerName = trim($orderData['customer_name'] ?? (Session::getCustomerName() ?? 'AFGAN'));
-        $table = trim($orderData['table'] ?? Session::getTable());
+        $customerName = trim($orderData['customer_name'] ?? (session('customer_name') ?? 'AFGAN'));
+        $table = trim($orderData['table'] ?? (session('active_table') ?? 'LT1 OUTDOOR/003'));
         $items = $orderData['items'] ?? Cart::getItems();
         $subtotal = (float) ($orderData['subtotal'] ?? Cart::getSubtotal());
         $total = $subtotal;
@@ -67,7 +66,11 @@ class Order
         self::saveOrders($orders);
 
         // Track in current guest session
-        Session::addGuestOrder($orderCode);
+        $guestOrders = session('guest_orders', []);
+        if (!in_array($orderCode, $guestOrders)) {
+            array_unshift($guestOrders, $orderCode);
+            session(['guest_orders' => $guestOrders]);
+        }
 
         return $order;
     }
@@ -95,9 +98,6 @@ class Order
         return $orders[$orderCode];
     }
 
-    /**
-     * Change Table for this specific order ONLY
-     */
     public static function changeTable(string $orderCode, string $newTable): ?array
     {
         $orders = self::loadOrders();
@@ -115,7 +115,7 @@ class Order
 
     public static function allForGuest(): array
     {
-        $guestCodes = Session::getGuestOrders();
+        $guestCodes = session('guest_orders', []);
         $orders = self::loadOrders();
         $result = [];
 

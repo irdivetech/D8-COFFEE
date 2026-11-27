@@ -2,13 +2,8 @@
 
 namespace App\Models;
 
-use App\Core\Session;
-
 class Cart
 {
-    /**
-     * Generate unique item hash based on product id, options, and notes
-     */
     private static function generateItemId(int $productId, array $options, string $notes): string
     {
         ksort($options);
@@ -17,13 +12,11 @@ class Cart
 
     public static function getItems(): array
     {
-        Session::start();
-        return $_SESSION['cart'] ?? [];
+        return session('cart', []);
     }
 
     public static function add(int $productId, int $quantity = 1, array $options = [], string $notes = ''): string
     {
-        Session::start();
         $product = Product::find($productId);
         if (!$product) {
             throw new \Exception("Product not found");
@@ -33,18 +26,14 @@ class Cart
         $notes = trim($notes);
         $itemId = self::generateItemId($productId, $options, $notes);
 
-        if (!isset($_SESSION['cart'])) {
-            $_SESSION['cart'] = [];
-        }
+        $cart = session('cart', []);
+        $unitPrice = (float) $product['price'];
 
-        if (isset($_SESSION['cart'][$itemId])) {
-            $_SESSION['cart'][$itemId]['quantity'] += $quantity;
-            $_SESSION['cart'][$itemId]['total_price'] = $_SESSION['cart'][$itemId]['quantity'] * $_SESSION['cart'][$itemId]['unit_price'];
+        if (isset($cart[$itemId])) {
+            $cart[$itemId]['quantity'] += $quantity;
+            $cart[$itemId]['total_price'] = $cart[$itemId]['quantity'] * $cart[$itemId]['unit_price'];
         } else {
-            // Calculate unit price including options addon
-            $unitPrice = (float) $product['price'];
-
-            $_SESSION['cart'][$itemId] = [
+            $cart[$itemId] = [
                 'item_id' => $itemId,
                 'product_id' => $productId,
                 'name' => $product['name'],
@@ -59,13 +48,14 @@ class Cart
             ];
         }
 
+        session(['cart' => $cart]);
         return $itemId;
     }
 
     public static function update(string $itemId, int $quantity, ?string $notes = null): bool
     {
-        Session::start();
-        if (!isset($_SESSION['cart'][$itemId])) {
+        $cart = session('cart', []);
+        if (!isset($cart[$itemId])) {
             return false;
         }
 
@@ -73,21 +63,23 @@ class Cart
             return self::remove($itemId);
         }
 
-        $_SESSION['cart'][$itemId]['quantity'] = $quantity;
-        $_SESSION['cart'][$itemId]['total_price'] = $_SESSION['cart'][$itemId]['quantity'] * $_SESSION['cart'][$itemId]['unit_price'];
+        $cart[$itemId]['quantity'] = $quantity;
+        $cart[$itemId]['total_price'] = $cart[$itemId]['quantity'] * $cart[$itemId]['unit_price'];
 
         if ($notes !== null) {
-            $_SESSION['cart'][$itemId]['notes'] = trim($notes);
+            $cart[$itemId]['notes'] = trim($notes);
         }
 
+        session(['cart' => $cart]);
         return true;
     }
 
     public static function remove(string $itemId): bool
     {
-        Session::start();
-        if (isset($_SESSION['cart'][$itemId])) {
-            unset($_SESSION['cart'][$itemId]);
+        $cart = session('cart', []);
+        if (isset($cart[$itemId])) {
+            unset($cart[$itemId]);
+            session(['cart' => $cart]);
             return true;
         }
         return false;
@@ -95,8 +87,7 @@ class Cart
 
     public static function clear(): void
     {
-        Session::start();
-        $_SESSION['cart'] = [];
+        session()->forget('cart');
     }
 
     public static function getSubtotal(): float
