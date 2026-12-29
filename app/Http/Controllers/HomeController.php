@@ -13,12 +13,7 @@ class HomeController extends Controller
             session(['active_table' => trim($request->get('table'))]);
         }
 
-        if (!session()->has('splash_seen')) {
-            session(['splash_seen' => true]);
-            return view('customer.splash', ['pageClass' => 'splash']);
-        }
-
-        return redirect()->route('home', $request->all());
+        return view('customer.splash', ['pageClass' => 'splash']);
     }
 
     public function splash()
@@ -35,9 +30,19 @@ class HomeController extends Controller
         $table = session('active_table', config('dneightt.default_table', 'LT1 OUTDOOR/003'));
         $customerName = session('customer_name');
 
+        // Cek apakah guest memiliki pesanan aktif / belum selesai
+        $guestCodes = session('guest_orders', []);
+        $hasActiveOrders = false;
+        if (!empty($guestCodes)) {
+            $hasActiveOrders = Order::whereIn('order_code', $guestCodes)
+                ->where('order_status', '!=', 'completed')
+                ->exists();
+        }
+
         return view('customer.home', [
             'table' => $table,
             'customerName' => $customerName,
+            'hasActiveOrders' => $hasActiveOrders,
             'pageClass' => 'home'
         ]);
     }

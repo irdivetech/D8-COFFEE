@@ -1,58 +1,69 @@
 @extends('layouts.blank')
 
 @section('content')
-<!-- FRAME 2-4 — HOMEPAGE HERO CAROUSEL -->
-<div class="hero-carousel-container">
-  <div id="d8HeroCarousel" class="carousel slide carousel-fade h-100" data-bs-ride="carousel" data-bs-interval="4500">
-    
-    <div class="carousel-indicators hero-indicators">
-      <button type="button" data-bs-target="#d8HeroCarousel" data-bs-slide-to="0" class="hero-dot active" aria-current="true" aria-label="Slide 1"></button>
-      <button type="button" data-bs-target="#d8HeroCarousel" data-bs-slide-to="1" class="hero-dot" aria-label="Slide 2"></button>
-      <button type="button" data-bs-target="#d8HeroCarousel" data-bs-slide-to="2" class="hero-dot" aria-label="Slide 3"></button>
-    </div>
+<!-- FRAME 2-4 — AUTO-PLAY HERO SHOWCASE (PLUSENAMDUA STYLE) -->
+@php
+  $slides = [
+      [
+          'title' => "SEA SALT\nCLOUD LATTE",
+          'subtitle' => 'Signature Iced Espresso Blend with Sea Salt Cream Foam',
+          'image' => asset('assets/images/products/cloud_latte.jpg'),
+      ],
+      [
+          'title' => "D8 DIRTY\nESPRESSO",
+          'subtitle' => 'Double Ristretto Shot Over Chilled Secret Milk Blend',
+          'image' => asset('assets/images/products/dirty_coffee.jpg'),
+      ],
+      [
+          'title' => "YUZU SPARKLING\nESPRESSO",
+          'subtitle' => 'Japanese Yuzu Puree with Effervescent Soda & Crisp Espresso',
+          'image' => asset('assets/images/products/sparkling_coffee.jpg'),
+      ],
+  ];
+@endphp
 
+<div class="hero-showcase-container">
+  
+  <!-- Fixed Top Brand Logo -->
+  <div class="hero-top-brand">
+    <img src="{{ asset('assets/images/brand/d8-logo-white.png') }}" alt="DNEIGHTT" class="hero-top-logo">
+  </div>
+
+  <!-- Auto-Sliding Showcase (No Manual Controls / No Swipe) -->
+  <div id="d8HeroShowcase" class="carousel slide carousel-fade h-100" data-bs-ride="carousel" data-bs-interval="3800" data-bs-pause="false" data-bs-touch="false">
     <div class="carousel-inner h-100">
-      
-      <!-- Slide 1 (Frame 2): Spessial Coofe Ice -->
-      <div class="carousel-item active h-100">
-        <div class="hero-slide" style="background-image: url('{{ asset('assets/images/promotions/hero-slide-1.jpg') }}');">
-          <div class="hero-header"></div>
-          <div class="hero-actions">
-            <div class="d-flex flex-column flex-md-row gap-3 justify-content-center w-100" style="max-width: 540px; margin: 0 auto;">
-              <a href="{{ route('my-orders') }}" class="btn btn-d8-navy w-100 py-3 fs-6">MY ORDERS</a>
-              <a href="{{ route('menu', ['welcome' => 1]) }}" class="btn btn-d8-cream w-100 py-3 fs-6 shadow-lg">ORDER NOW</a>
+      @foreach ($slides as $idx => $slide)
+        <div class="carousel-item h-100 {{ $idx === 0 ? 'active' : '' }}">
+          <div class="hero-showcase-slide">
+            <!-- Animated Moving Background Photo -->
+            <div class="hero-showcase-bg" style="background-image: url('{{ $slide['image'] }}');"></div>
+            <!-- Warm Espresso Gradient Overlay -->
+            <div class="hero-showcase-overlay"></div>
+
+            <!-- Centered Headline & Subtitle -->
+            <div class="hero-showcase-copy">
+              <h1 class="hero-showcase-title">{!! nl2br(e($slide['title'])) !!}</h1>
+              <p class="hero-showcase-subtitle">{{ $slide['subtitle'] }}</p>
             </div>
           </div>
         </div>
-      </div>
-
-      <!-- Slide 2 (Frame 3): Spessial Matcha -->
-      <div class="carousel-item h-100">
-        <div class="hero-slide" style="background-image: url('{{ asset('assets/images/promotions/hero-slide-2.jpg') }}');">
-          <div class="hero-header"></div>
-          <div class="hero-actions">
-            <div class="d-flex flex-column flex-md-row gap-3 justify-content-center w-100" style="max-width: 540px; margin: 0 auto;">
-              <a href="{{ route('my-orders') }}" class="btn btn-d8-navy w-100 py-3 fs-6">MY ORDERS</a>
-              <a href="{{ route('menu', ['welcome' => 1]) }}" class="btn btn-d8-cream w-100 py-3 fs-6 shadow-lg">ORDER NOW</a>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Slide 3 (Frame 4): Spessial Coofe Ice Honeycomb/Biscoff -->
-      <div class="carousel-item h-100">
-        <div class="hero-slide" style="background-image: url('{{ asset('assets/images/promotions/hero-slide-3.jpg') }}');">
-          <div class="hero-header"></div>
-          <div class="hero-actions">
-            <div class="d-flex flex-column flex-md-row gap-3 justify-content-center w-100" style="max-width: 540px; margin: 0 auto;">
-              <a href="{{ route('my-orders') }}" class="btn btn-d8-navy w-100 py-3 fs-6">MY ORDERS</a>
-              <a href="{{ route('menu', ['welcome' => 1]) }}" class="btn btn-d8-cream w-100 py-3 fs-6 shadow-lg">ORDER NOW</a>
-            </div>
-          </div>
-        </div>
-      </div>
-
+      @endforeach
     </div>
   </div>
+
+  <!-- Bottom Action Area -->
+  <div class="hero-bottom-cta">
+    <div class="d-flex flex-column gap-2 w-100" style="max-width: 400px; margin: 0 auto;">
+      @if (!empty($hasActiveOrders))
+        <a href="{{ route('my-orders') }}" class="btn btn-hero-myorders w-100 py-2">
+          <i class="bi bi-receipt me-1"></i> MY ORDERS
+        </a>
+      @endif
+      <a href="{{ route('menu', ['welcome' => 1]) }}" class="btn btn-hero-ordernow w-100 py-3 shadow-lg">
+        ORDER NOW
+      </a>
+    </div>
+  </div>
+
 </div>
 @endsection

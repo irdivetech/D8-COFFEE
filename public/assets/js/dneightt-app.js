@@ -33,40 +33,16 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 2. Touch Swipe & Auto-Rotation for Hero Carousel (Frames 2-4)
-  const heroCarouselEl = document.getElementById('d8HeroCarousel');
-  if (heroCarouselEl) {
-    const carousel = new bootstrap.Carousel(heroCarouselEl, {
-      interval: 4500,
+  // 2. Auto-Play Showcase for Hero (Frames 2-4, Automatic without manual swipe)
+  const heroShowcaseEl = document.getElementById('d8HeroShowcase');
+  if (heroShowcaseEl) {
+    new bootstrap.Carousel(heroShowcaseEl, {
+      interval: 3800,
       ride: 'carousel',
-      pause: 'hover',
-      touch: true,
+      pause: false,
+      touch: false,
       wrap: true
     });
-
-    // Touch swipe support
-    let touchStartX = 0;
-    let touchEndX = 0;
-
-    heroCarouselEl.addEventListener('touchstart', (e) => {
-      touchStartX = e.changedTouches[0].screenX;
-    }, { passive: true });
-
-    heroCarouselEl.addEventListener('touchend', (e) => {
-      touchEndX = e.changedTouches[0].screenX;
-      handleSwipe();
-    }, { passive: true });
-
-    function handleSwipe() {
-      const diff = touchStartX - touchEndX;
-      if (Math.abs(diff) > 40) {
-        if (diff > 0) {
-          carousel.next();
-        } else {
-          carousel.prev();
-        }
-      }
-    }
   }
 
   // 3. Search input auto-submit with debounce
