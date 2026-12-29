@@ -33,16 +33,29 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 2. Auto-Play Showcase for Hero (Frames 2-4, Automatic without manual swipe)
-  const heroShowcaseEl = document.getElementById('d8HeroShowcase');
-  if (heroShowcaseEl) {
-    new bootstrap.Carousel(heroShowcaseEl, {
-      interval: 3800,
-      ride: 'carousel',
-      pause: false,
-      touch: false,
-      wrap: true
-    });
+  // 2. Smooth Crossfade Auto-Play Stage for Hero (Frames 2-4, Automatic without manual swipe)
+  const heroStage = document.getElementById('d8HeroAutoStage');
+  if (heroStage) {
+    const mobileLayers = heroStage.querySelectorAll('.hero-slide-layer');
+    const desktopTextSlides = heroStage.querySelectorAll('.hero-desktop-text-slide');
+    const desktopPhotoSlides = heroStage.querySelectorAll('.hero-desktop-photo-slide');
+    const totalSlides = Math.max(mobileLayers.length, desktopPhotoSlides.length);
+    let currentSlide = 0;
+
+    if (totalSlides > 1) {
+      setInterval(() => {
+        const nextSlide = (currentSlide + 1) % totalSlides;
+
+        [mobileLayers, desktopTextSlides, desktopPhotoSlides].forEach(group => {
+          if (group.length > 0) {
+            if (group[currentSlide]) group[currentSlide].classList.remove('active');
+            if (group[nextSlide]) group[nextSlide].classList.add('active');
+          }
+        });
+
+        currentSlide = nextSlide;
+      }, 4000);
+    }
   }
 
   // 3. Search input auto-submit with debounce
