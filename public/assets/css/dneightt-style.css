@@ -788,7 +788,24 @@ body.page-home {
   .hero-desktop-left {
     flex: 1;
     max-width: 560px;
+    min-height: 310px;
+    padding-bottom: 92px;
     z-index: 10;
+  }
+  .hero-desktop-cta-layer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    transform: translateY(108px);
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0 40px;
+    z-index: 25;
+    pointer-events: none;
+  }
+  .hero-desktop-cta-inner {
+    pointer-events: auto;
   }
   .hero-desktop-tag {
     display: inline-block;

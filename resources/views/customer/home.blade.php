@@ -69,17 +69,6 @@
               <span class="hero-desktop-tag">{{ $slide['tag'] }}</span>
               <h1 class="hero-desktop-title">{!! nl2br(e($slide['title'])) !!}</h1>
               <p class="hero-desktop-subtitle">{{ $slide['subtitle'] }}</p>
-
-              <div class="d-flex align-items-center gap-3 mt-4">
-                <a href="{{ route('menu', ['welcome' => 1]) }}" class="btn btn-hero-ordernow px-5 py-3 shadow-lg">
-                  ORDER NOW
-                </a>
-                @if (!empty($hasActiveOrders))
-                  <a href="{{ route('my-orders') }}" class="btn btn-hero-myorders px-4 py-3">
-                    <i class="bi bi-receipt me-1"></i> MY ORDERS
-                  </a>
-                @endif
-              </div>
             </div>
 
             <div class="hero-desktop-right">
@@ -92,6 +81,22 @@
 
         </div>
       @endforeach
+    </div>
+  </div>
+
+  <!-- Desktop Static CTA Layer (>= 992px, never fades or shifts on slide change) -->
+  <div class="hero-desktop-cta-layer d-none d-lg-flex">
+    <div class="hero-desktop-cta-inner">
+      <div class="d-flex align-items-center gap-3">
+        <a href="{{ route('menu', ['welcome' => 1]) }}" class="btn btn-hero-ordernow px-5 py-3 shadow-lg">
+          ORDER NOW
+        </a>
+        @if (!empty($hasActiveOrders))
+          <a href="{{ route('my-orders') }}" class="btn btn-hero-myorders px-4 py-3">
+            <i class="bi bi-receipt me-1"></i> MY ORDERS
+          </a>
+        @endif
+      </div>
     </div>
   </div>
 
