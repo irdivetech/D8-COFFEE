@@ -761,13 +761,94 @@ body.page-home {
     border-radius: 0;
     box-shadow: none;
   }
-  .hero-showcase-bg {
-    max-width: 520px;
-    margin: 0 auto;
-    border-radius: 28px 28px 0 0;
+  body.page-home .hero-showcase-container {
+    background: radial-gradient(circle at 20% 20%, #5A3514 0%, #2C1A0E 48%, #13152E 100%);
   }
-  .hero-showcase-title {
-    font-size: 2.75rem;
+  .hero-desktop-topbar {
+    position: absolute;
+    top: 28px;
+    left: 0;
+    right: 0;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0 40px;
+    z-index: 20;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .hero-desktop-split {
+    max-width: 1240px;
+    height: 100vh;
+    margin: 0 auto;
+    padding: 96px 40px 48px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 48px;
+  }
+  .hero-desktop-left {
+    flex: 1;
+    max-width: 560px;
+    z-index: 10;
+  }
+  .hero-desktop-tag {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 50px;
+    background: rgba(249, 247, 205, 0.12);
+    border: 1px solid rgba(249, 247, 205, 0.35);
+    color: var(--d8-cream);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    margin-bottom: 18px;
+  }
+  .hero-desktop-title {
+    font-family: var(--d8-font-sans);
+    font-size: 3.6rem;
+    font-weight: 800;
+    line-height: 1.06;
+    color: var(--d8-white);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    text-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+  }
+  .hero-desktop-subtitle {
+    font-size: 1.1rem;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.82);
+    max-width: 460px;
+    margin-bottom: 8px;
+  }
+  .hero-desktop-right {
+    flex: 1;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    height: 100%;
+    max-height: 620px;
+  }
+  .hero-desktop-frame {
+    position: relative;
+    width: 100%;
+    max-width: 500px;
+    height: 100%;
+    border-radius: 32px;
+    overflow: hidden;
+    border: 1px solid rgba(249, 247, 205, 0.22);
+    background-color: #1F1510;
+  }
+  .hero-desktop-photo {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    animation: hero-kenburns 9s ease-in-out infinite alternate;
+  }
+  .hero-desktop-photo-vignette {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,0.08) 0%, rgba(19,21,46,0.35) 100%);
+    pointer-events: none;
   }
   .d8-app-shell {
     max-width: 1360px;
