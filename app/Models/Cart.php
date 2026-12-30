@@ -2,13 +2,8 @@
 
 namespace App\Models;
 
-use App\Core\Session;
-
 class Cart
 {
-    /**
-     * Generate unique item hash based on product id, options, and notes
-     */
     private static function generateItemId(int $productId, array $options, string $notes): string
     {
         ksort($options);
@@ -17,14 +12,12 @@ class Cart
 
     public static function getItems(): array
     {
-        Session::start();
-        return $_SESSION['cart'] ?? [];
+        return session('cart', []);
     }
 
     public static function add(int $productId, int $quantity = 1, array $options = [], string $notes = ''): string
     {
-        Session::start();
-        $product = Product::find($productId);
+        $product = Product::with(['category', 'subcategory'])->find($productId);
         if (!$product) {
             throw new \Exception("Product not found");
         }
@@ -33,25 +26,39 @@ class Cart
         $notes = trim($notes);
         $itemId = self::generateItemId($productId, $options, $notes);
 
-        if (!isset($_SESSION['cart'])) {
-            $_SESSION['cart'] = [];
+        $cart = session('cart', []);
+        
+        // Calculate extra option prices from MySQL product_options
+        $extraPrice = 0.0;
+        if (!empty($options)) {
+            $optModels = ProductOption::where('product_id', $productId)->get();
+            foreach ($options as $optType => $optVal) {
+                // Remove price suffix if present e.g. "(+Rp 10.000)"
+                $cleanVal = trim(preg_replace('/\s*\(\+Rp.*?\)/i', '', $optVal));
+                $matched = $optModels->first(function ($m) use ($optType, $cleanVal) {
+                    return $m->option_type === $optType && $m->option_name === $cleanVal;
+                });
+                if ($matched) {
+                    $extraPrice += (float) $matched->extra_price;
+                }
+            }
         }
 
-        if (isset($_SESSION['cart'][$itemId])) {
-            $_SESSION['cart'][$itemId]['quantity'] += $quantity;
-            $_SESSION['cart'][$itemId]['total_price'] = $_SESSION['cart'][$itemId]['quantity'] * $_SESSION['cart'][$itemId]['unit_price'];
-        } else {
-            // Calculate unit price including options addon
-            $unitPrice = (float) $product['price'];
+        $unitPrice = (float) $product->price + $extraPrice;
 
-            $_SESSION['cart'][$itemId] = [
+        if (isset($cart[$itemId])) {
+            $cart[$itemId]['quantity'] += $quantity;
+            $cart[$itemId]['total_price'] = $cart[$itemId]['quantity'] * $cart[$itemId]['unit_price'];
+        } else {
+            $cart[$itemId] = [
                 'item_id' => $itemId,
                 'product_id' => $productId,
-                'name' => $product['name'],
-                'category' => $product['category'],
-                'subcategory' => $product['subcategory'] ?? null,
-                'image' => $product['image'],
+                'name' => $product->name,
+                'category' => $product->category ? $product->category->name : 'BEVERAGES',
+                'subcategory' => $product->subcategory ? $product->subcategory->slug : null,
+                'image' => $product->image,
                 'unit_price' => $unitPrice,
+                'base_price' => (float) $product->price,
                 'quantity' => $quantity,
                 'options' => $options,
                 'notes' => $notes,
@@ -59,35 +66,37 @@ class Cart
             ];
         }
 
+        session(['cart' => $cart]);
         return $itemId;
     }
 
     public static function update(string $itemId, int $quantity, ?string $notes = null): bool
     {
-        Session::start();
-        if (!isset($_SESSION['cart'][$itemId])) {
+        $cart = session('cart', []);
+        if (!isset($cart[$itemId])) {
             return false;
         }
 
         if ($quantity <= 0) {
-            return self::remove($itemId);
+            unset($cart[$itemId]);
+        } else {
+            $cart[$itemId]['quantity'] = $quantity;
+            $cart[$itemId]['total_price'] = $quantity * $cart[$itemId]['unit_price'];
+            if ($notes !== null) {
+                $cart[$itemId]['notes'] = trim($notes);
+            }
         }
 
-        $_SESSION['cart'][$itemId]['quantity'] = $quantity;
-        $_SESSION['cart'][$itemId]['total_price'] = $_SESSION['cart'][$itemId]['quantity'] * $_SESSION['cart'][$itemId]['unit_price'];
-
-        if ($notes !== null) {
-            $_SESSION['cart'][$itemId]['notes'] = trim($notes);
-        }
-
+        session(['cart' => $cart]);
         return true;
     }
 
     public static function remove(string $itemId): bool
     {
-        Session::start();
-        if (isset($_SESSION['cart'][$itemId])) {
-            unset($_SESSION['cart'][$itemId]);
+        $cart = session('cart', []);
+        if (isset($cart[$itemId])) {
+            unset($cart[$itemId]);
+            session(['cart' => $cart]);
             return true;
         }
         return false;
@@ -95,16 +104,30 @@ class Cart
 
     public static function clear(): void
     {
-        Session::start();
-        $_SESSION['cart'] = [];
+        session()->forget('cart');
+    }
+
+    public static function getCount(): int
+    {
+        $cart = self::getItems();
+        $total = 0;
+        foreach ($cart as $item) {
+            $total += (int) $item['quantity'];
+        }
+        return $total;
+    }
+
+    public static function getItemCount(): int
+    {
+        return self::getCount();
     }
 
     public static function getSubtotal(): float
     {
-        $items = self::getItems();
+        $cart = self::getItems();
         $subtotal = 0.0;
-        foreach ($items as $item) {
-            $subtotal += (float) ($item['total_price'] ?? 0);
+        foreach ($cart as $item) {
+            $subtotal += (float) $item['total_price'];
         }
         return $subtotal;
     }
@@ -112,15 +135,5 @@ class Cart
     public static function getTotal(): float
     {
         return self::getSubtotal();
-    }
-
-    public static function getItemCount(): int
-    {
-        $items = self::getItems();
-        $count = 0;
-        foreach ($items as $item) {
-            $count += (int) ($item['quantity'] ?? 0);
-        }
-        return $count;
     }
 }

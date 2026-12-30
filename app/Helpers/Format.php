@@ -16,7 +16,7 @@ class Format
     }
 
     /**
-     * Generate unique D8 order code e.g. D8-9842
+     * Generate unique D8 order code e.g. D8-261127-A1B2
      */
     public static function generateOrderCode(): string
     {

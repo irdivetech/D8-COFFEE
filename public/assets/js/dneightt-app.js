@@ -33,39 +33,28 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 2. Touch Swipe & Auto-Rotation for Hero Carousel (Frames 2-4)
-  const heroCarouselEl = document.getElementById('d8HeroCarousel');
-  if (heroCarouselEl) {
-    const carousel = new bootstrap.Carousel(heroCarouselEl, {
-      interval: 4500,
-      ride: 'carousel',
-      pause: 'hover',
-      touch: true,
-      wrap: true
-    });
+  // 2. Smooth Crossfade Auto-Play Stage for Hero (Frames 2-4, Automatic without manual swipe)
+  const heroStage = document.getElementById('d8HeroAutoStage');
+  if (heroStage) {
+    const mobileLayers = heroStage.querySelectorAll('.hero-slide-layer');
+    const desktopTextSlides = heroStage.querySelectorAll('.hero-desktop-text-slide');
+    const desktopPhotoSlides = heroStage.querySelectorAll('.hero-desktop-photo-slide');
+    const totalSlides = Math.max(mobileLayers.length, desktopPhotoSlides.length);
+    let currentSlide = 0;
 
-    // Touch swipe support
-    let touchStartX = 0;
-    let touchEndX = 0;
+    if (totalSlides > 1) {
+      setInterval(() => {
+        const nextSlide = (currentSlide + 1) % totalSlides;
 
-    heroCarouselEl.addEventListener('touchstart', (e) => {
-      touchStartX = e.changedTouches[0].screenX;
-    }, { passive: true });
+        [mobileLayers, desktopTextSlides, desktopPhotoSlides].forEach(group => {
+          if (group.length > 0) {
+            if (group[currentSlide]) group[currentSlide].classList.remove('active');
+            if (group[nextSlide]) group[nextSlide].classList.add('active');
+          }
+        });
 
-    heroCarouselEl.addEventListener('touchend', (e) => {
-      touchEndX = e.changedTouches[0].screenX;
-      handleSwipe();
-    }, { passive: true });
-
-    function handleSwipe() {
-      const diff = touchStartX - touchEndX;
-      if (Math.abs(diff) > 40) {
-        if (diff > 0) {
-          carousel.next();
-        } else {
-          carousel.prev();
-        }
-      }
+        currentSlide = nextSlide;
+      }, 4000);
     }
   }
 
@@ -104,3 +93,4 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
 });
+

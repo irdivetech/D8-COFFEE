@@ -1,114 +1,119 @@
-# DNEIGHTT COFFEE — Customer Website UI (Phase 1)
+# DNEIGHTT COFFEE — Customer Website UI (Laravel Edition)
 
-Welcome to the **DNEIGHTT COFFEE** customer-facing digital ordering system. Built from scratch with modern **PHP 8+ Native OOP**, clean MVC architecture, **Bootstrap 5**, Vanilla JavaScript, and an authentic **Hybrid Dark & Warm** specialty coffee brand identity.
+Digital ordering web application for **DNEIGHTT COFFEE** built with **Laravel 11+**, **Blade Templates**, **Bootstrap 5.3**, and **Vanilla JavaScript**.
 
 ---
 
-## 1. Brand Identity & Visual System
+## 1. Technology Stack & Framework
+
+- **Framework:** Laravel 11+ (PHP 8.4+)
+- **Templating Engine:** Laravel Blade (`resources/views/`)
+- **Routing:** Laravel Expressive Named Routes (`routes/web.php`)
+- **State & Storage:** Laravel Session Manager (`session()`), JSON-based Order Repository (`database/orders.json`), SQLite database ready (`database/database.sqlite`)
+- **Frontend:** Bootstrap 5.3.3, Bootstrap Icons, Custom CSS theme (`public/assets/css/dneightt-style.css`), Vanilla JavaScript (`public/assets/js/dneightt-app.js`)
+
+---
+
+## 2. Brand Identity & Visual Guidelines
 
 - **Brand:** DNEIGHTT COFFEE (D8)
-- **Primary Viewport:** Mobile-First 390 × 844 px (responsive for 360px, 430px, Tablet & Desktop)
-- **Color Palette:**
-  - **Midnight Navy:** `#13152E` — Brand buttons, headers, and sticky ordering footer.
-  - **Butter Cream:** `#F9F7CD` — Splash screen background, primary CTA buttons, and header bars.
-  - **Espresso:** `#30211D` — Welcome modal header and rich accents.
-  - **Caramel:** `#C3915B` — Price highlights and special coffee tags.
-  - **White:** `#FFFFFF` — Clean, modern content cards and product lists.
-- **Exact Logo Assets:** Center D8 container logo extracted directly from original design references (`public/assets/images/brand/`).
+- **Palette:**
+  - **Midnight Navy (`#13152E`)**: Dark hero accents, "MY ORDERS" button, and sticky ordering footer.
+  - **Butter Cream (`#F9F7CD`)**: Splash screen background, "ORDER NOW" CTA button, header bars.
+  - **Espresso (`#30211D`)**: Customer welcome modal header.
+  - **Caramel (`#C3915B`)**: Currency and specialty coffee accents.
+  - **White (`#FFFFFF`)**: Clean product catalog listing cards and shopping cart surfaces.
+- **Exact D8 Logo Assets:** Extracted directly from `design-reference/Frame 1.png` and rendered in the splash screen, sticky footer, and UI badges.
 
 ---
 
-## 2. Customer User Flow (Frames 1–16 & My Orders)
+## 3. Customer User Flow (Frames 1–16 & My Orders)
 
-| Frame | Screen | Key Features |
-| :--- | :--- | :--- |
-| **Frame 1** | **Splash Screen** | Full-screen Butter Cream background, center D8 logo with pulse loading animation, auto-transitions to homepage after 2.2s. |
-| **Frames 2–4** | **Homepage Hero Carousel** | 3 promotional coffee photography slides on ONE homepage, touch swipe navigation, indicators, "MY ORDERS", and "ORDER NOW" CTA. |
-| **Frame 6** | **Customer Welcome Modal** | Dark Espresso header ("Hi, welcome to D8", "DNEIGHTT", active table code), Customer Name & Previous Name input, "START ORDER", "CANCEL", and "CHANGE TABLE" buttons. No account registration required. |
-| **Frame 7** | **Menu Catalog** | Dine-in status & table indicator, instant search bar, primary categories (`BEVERAGES`, `PASTRY`, `FOODS`), vertical subcategory navigation with custom SVG icons (Classic, Slow Bar, Cloud Series, Dirty Coffee, Sparkling Coffee, Tea), item cards, and persistent bottom ordering footer with total price. |
-| **Frame 8** | **Product Detail** | High-resolution product photography, item description & price, customization options (temperature, sweetness, milk variants, extra shots), item notes input, quantity selector, and live Add to Cart bar. |
-| **Frame 9** | **Shopping Cart** | Selected items with itemized custom notes, quantity increment/decrement, inline note editing, item removal, price breakdown, and checkout CTA. |
-| **Frame 10** | **Checkout Summary** | Customer identity check, table destination verification, full item recap with notes, final total calculation, and "Confirm Order" action. |
-| **Frame 11** | **Payment Selection** | Selection cards for **QRIS Instant Payment** and **Cash at Cashier**. |
-| **Frame 12** | **Payment Details** | Dynamic QRIS code with countdown timer and pending status indicator; or Cash instructions with prominent Order Code to show barista. Includes Phase 1 interactive simulation panel. |
-| **Frame 13** | **Payment Result** | Dedicated screens for Payment Successful (with receipt), Payment Failed (with retry), and Payment Expired (with reorder). |
-| **Frame 14** | **Order Tracking** | Live 5-stage timeline: `Confirmed` → `Preparing` → `Ready` → `Delivering` → `Completed`, with itemized notes recap and interactive kitchen progression tester. |
-| **Frame 15** | **Change Table** | Table QR destination change workflow. Compares previous table with new table and updates only the specific order without affecting others. |
-| **Frame 16** | **Order Completed** | Finish screen thanking the customer, itemized receipt breakdown, and "Return to Homepage" button. |
-| **My Orders** | **Guest Order Lookup** | Accessible via Homepage button. Allows guests to browse recent orders or look up any order code securely without user registration. |
-
----
-
-## 3. Technology Stack & Architecture
-
-- **Backend:** PHP 8+ Native OOP (MVC Pattern)
-  - `app/Core/`: Lightweight custom Router, Controller, Session, and View renderer.
-  - `app/Models/`: `Product`, `Category`, `Cart`, and `Order` models.
-  - `app/Controllers/`: `HomeController`, `MenuController`, `ProductController`, `CartController`, `PaymentController`, `OrderController`.
-  - `app/Helpers/`: Currency formatter (`Format::rupiah`) and URL generator (`Url::to`).
-- **Frontend:**
-  - Bootstrap 5.3.3 + Bootstrap Icons
-  - Custom CSS theme (`public/assets/css/dneightt-style.css`)
-  - Vanilla JavaScript (`public/assets/js/dneightt-app.js`)
-- **No Heavy Frameworks:** Clean, dependency-free, high-performance architecture.
+| Frame | Screen | Route Name | Controller Action |
+| :--- | :--- | :--- | :--- |
+| **Frame 1** | Splash Screen | `splash` | `HomeController@index` / `splash` |
+| **Frames 2–4** | Hero Carousel | `home` | `HomeController@home` |
+| **Frame 6** | Customer Welcome Modal | `menu?welcome=1` | `MenuController@index` (Overlay Component) |
+| **Frame 7** | Menu Catalog | `menu` | `MenuController@index` |
+| **Frame 8** | Product Detail | `product.show` | `ProductController@show` |
+| **Frame 9** | Shopping Cart | `cart` | `CartController@index` |
+| **Frame 10** | Checkout Recap | `checkout` | `CartController@checkout` |
+| **Frame 11** | Payment Selection | `payment.select` | `PaymentController@select` |
+| **Frame 12** | Payment Details | `payment.detail` | `PaymentController@detail` |
+| **Frame 13** | Payment Result | `payment.result` | `PaymentController@result` |
+| **Frame 14** | Order Tracking | `order.track` | `OrderController@track` |
+| **Frame 15** | Change Table | `order.change-table` | `OrderController@changeTable` |
+| **Frame 16** | Order Completed | `order.completed` | `OrderController@completed` |
+| **My Orders** | Guest Order Lookup | `my-orders` | `HomeController@myOrders` |
 
 ---
 
 ## 4. How to Run Locally
 
-### Option A: Using PHP Built-in Server (Recommended for Fast Testing)
+### Running with Artisan Serve (Recommended)
 
-From the project root directory (`c:\POS_DNEIGHTT`):
+From the project root:
 
 ```bash
-php -S localhost:8080 server.php
+php artisan serve --port=8080
 ```
 
-Then open your browser and navigate to:
-[http://localhost:8080/](http://localhost:8080/)
+Access the site at:
+- **Splash & Home Screen:** [http://localhost:8080/](http://localhost:8080/)
+- **Menu & Welcome Modal:** [http://localhost:8080/menu?welcome=1](http://localhost:8080/menu?welcome=1)
+- **Table QR Scan Simulation:** [http://localhost:8080/?table=LT1-OUTDOOR-003](http://localhost:8080/?table=LT1-OUTDOOR-003)
+- **Guest Orders:** [http://localhost:8080/my-orders](http://localhost:8080/my-orders)
 
-To test a specific table QR scan:
-[http://localhost:8080/?table=LT1-OUTDOOR-003](http://localhost:8080/?table=LT1-OUTDOOR-003)
+### Running with Laragon / Apache
 
-### Option B: Using XAMPP / Apache
+The project can be opened directly inside Laragon `www/` root or via virtual host:
+`http://pos-dneightt.test/`
 
-1. Move or clone the project directory into your XAMPP `htdocs` folder:
-   `C:\xampp\htdocs\POS_DNEIGHTT`
-2. Point your virtual host or browser to:
-   `http://localhost/POS_DNEIGHTT/public/`
-3. All asset paths and routes auto-detect subdirectory prefixes automatically.
+All asset links use standard Laravel `asset('assets/...')` helpers, adapting seamlessly to any virtual host or subpath.
 
 ---
 
-## 5. Directory Structure
+## 5. Project Directory Structure
 
 ```
-POS_DNEIGHTT/
+c:\POS_DNEIGHTT\
 ├── app/
-│   ├── Controllers/
-│   ├── Core/
 │   ├── Helpers/
-│   ├── Models/
-│   └── Views/
-│       ├── components/
-│       ├── customer/
-│       └── layouts/
+│   │   └── Format.php               # Currency & Order code helpers
+│   ├── Http/
+│   │   └── Controllers/
+│   │       ├── HomeController.php   # Splash, Hero, My Orders
+│   │       ├── MenuController.php   # Catalog, Subcategories, Modal
+│   │       ├── ProductController.php# Product customization & details
+│   │       ├── CartController.php   # Shopping cart & checkout
+│   │       ├── PaymentController.php# Payment flow & simulation
+│   │       └── OrderController.php  # Tracking & Change table
+│   └── Models/
+│       ├── Cart.php                 # Session cart model
+│       ├── Order.php                # Order transaction model
+│       └── Product.php              # Product catalog model
 ├── config/
-│   └── app.php
+│   ├── dneightt.php                 # Brand identity config
+│   └── ...                          # Laravel configuration
 ├── database/
-│   └── orders.json
-├── design-reference/
+│   ├── database.sqlite              # SQLite database
+│   ├── migrations/                  # Database migrations
+│   └── orders.json                  # Order JSON storage
+├── design-reference/                # Supplied design frames
 ├── public/
 │   ├── assets/
-│   │   ├── css/
-│   │   ├── js/
-│   │   └── images/
-│   │       ├── brand/
-│   │       ├── icons/
-│   │       ├── products/
-│   │       └── promotions/
-│   └── index.php
-├── screenshots/
-├── server.php
+│   │   ├── css/                     # dneightt-style.css, bootstrap.min.css
+│   │   ├── js/                      # dneightt-app.js, bootstrap.bundle.min.js
+│   │   └── images/                  # brand, icons, products, promotions
+│   └── index.php                    # Laravel entrypoint
+├── resources/
+│   └── views/
+│       ├── components/              # Blade UI components
+│       ├── customer/                # Blade customer screen views
+│       └── layouts/                 # main.blade.php, blank.blade.php
+├── routes/
+│   └── web.php                      # Web application routes
+├── artisan
+├── composer.json
 └── README.md
 ```
