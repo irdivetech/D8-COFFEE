@@ -16,14 +16,9 @@
           @csrf
           <input type="hidden" name="table" id="modalTableInput" value="{{ $table ?? 'LT1 OUTDOOR/003' }}">
           
-          <div class="mb-3">
-            <label class="d8-form-label" for="customerNameInput">Customer Name:</label>
-            <input type="text" class="d8-input-box" id="customerNameInput" name="customer_name" required value="{{ $customerName ?? ($previousName ?? 'AFGAN') }}" placeholder="ENTER YOUR NAME" autocomplete="off">
-          </div>
-
           <div class="mb-4">
-            <label class="d8-form-label" for="previousNameInput">Previous Name:</label>
-            <input type="text" class="d8-input-box text-muted" id="previousNameInput" readonly value="{{ $previousName ?? 'AFGAN' }}">
+            <label class="d8-form-label" for="customerNameInput">Customer Name:</label>
+            <input type="text" class="d8-input-box" id="customerNameInput" name="customer_name" required value="{{ $customerName ?? '' }}" placeholder="ENTER YOUR NAME" autocomplete="off">
           </div>
 
           <!-- Action Buttons -->
