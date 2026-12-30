@@ -15,16 +15,21 @@ class Order extends Model
         'delivery_table',
         'previous_table',
         'subtotal',
+        'tax_amount',
+        'service_amount',
         'total',
         'payment_method',
         'payment_status',
         'order_status',
+        'shift_id',
         'notes',
         'paid_at'
     ];
 
     protected $casts = [
         'subtotal' => 'float',
+        'tax_amount' => 'float',
+        'service_amount' => 'float',
         'total' => 'float',
         'paid_at' => 'datetime',
     ];

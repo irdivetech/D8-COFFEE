@@ -112,8 +112,8 @@
             <i class="bi bi-person-badge me-1"></i> Kasir
           </button>
           <button type="button" class="btn btn-sm btn-outline-dark rounded-pill px-3 py-1" style="font-size: 0.75rem;" 
-                  onclick="document.getElementById('emailInput').value='owner@dneightt.com'; document.getElementById('passwordInput').value='password';">
-            <i class="bi bi-shield-lock me-1"></i> Owner
+                  onclick="document.getElementById('emailInput').value='admin@dneightt.com'; document.getElementById('passwordInput').value='password';">
+            <i class="bi bi-shield-lock me-1"></i> Admin
           </button>
         </div>
       </div>
