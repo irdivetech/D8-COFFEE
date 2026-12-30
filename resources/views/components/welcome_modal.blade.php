@@ -43,7 +43,10 @@
               <label class="d8-form-label text-muted small mb-2">Select Your Table QR Code:</label>
               <div class="row g-2">
                 @php
-                  $tables = ['LT1 OUTDOOR/001', 'LT1 OUTDOOR/002', 'LT1 OUTDOOR/003', 'LT1 OUTDOOR/005', 'LT2 INDOOR/010', 'LT2 INDOOR/012', 'LT2 INDOOR/015'];
+                  $tables = \App\Models\DiningTable::where('is_active', true)->orderBy('table_code')->pluck('table_code')->toArray();
+                  if (empty($tables)) {
+                      $tables = ['LT1 OUTDOOR/001', 'LT1 OUTDOOR/002', 'LT1 OUTDOOR/003', 'LT1 OUTDOOR/005', 'LT2 INDOOR/010', 'LT2 INDOOR/012', 'LT2 INDOOR/015'];
+                  }
                 @endphp
                 @foreach ($tables as $t)
                   <div class="col-6">

@@ -12,9 +12,10 @@ class UserSeeder extends Seeder
     {
         $users = [
             [
-                'name' => 'Owner Dneightt',
-                'email' => 'owner@dneightt.com',
-                'role' => 'owner',
+                'name' => 'Admin Dneightt',
+                'email' => 'admin@dneightt.com',
+                'role' => 'admin',
+                'is_active' => true,
                 'password' => Hash::make('password'),
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -23,6 +24,7 @@ class UserSeeder extends Seeder
                 'name' => 'Kasir Utama',
                 'email' => 'cashier@dneightt.com',
                 'role' => 'cashier',
+                'is_active' => true,
                 'password' => Hash::make('password'),
                 'created_at' => now(),
                 'updated_at' => now(),

@@ -99,18 +99,36 @@
 
   <!-- Sidebar Footer (Calculations & Checkout CTA) -->
   @if (!empty($items))
+    @php
+      $sidebarSubtotal = (float) ($cartTotal ?? 0);
+      $sidebarSetting = \App\Models\StoreSetting::current();
+      $sidebarCalc = $sidebarSetting->calculateBreakdown($sidebarSubtotal);
+    @endphp
     <div class="card-footer bg-light p-3 border-top">
       <div class="d-flex justify-content-between text-muted small mb-1">
         <span>Subtotal</span>
-        <span>{{ \App\Helpers\Format::rupiah((float) ($cartTotal ?? 0)) }}</span>
+        <span>{{ \App\Helpers\Format::rupiah($sidebarSubtotal) }}</span>
       </div>
-      <div class="d-flex justify-content-between text-muted small mb-2">
-        <span>Service &amp; Tax (Dine-in)</span>
-        <span class="text-success fw-semibold">Free</span>
-      </div>
+      @if ($sidebarSetting->tax_enabled && $sidebarCalc['tax_amount'] > 0)
+        <div class="d-flex justify-content-between text-muted small mb-1">
+          <span>{{ $sidebarSetting->tax_label }} ({{ $sidebarSetting->tax_rate }}%)</span>
+          <span>{{ \App\Helpers\Format::rupiah($sidebarCalc['tax_amount']) }}</span>
+        </div>
+      @endif
+      @if ($sidebarSetting->service_enabled && $sidebarCalc['service_amount'] > 0)
+        <div class="d-flex justify-content-between text-muted small mb-2">
+          <span>Service ({{ $sidebarSetting->service_rate }}%)</span>
+          <span>{{ \App\Helpers\Format::rupiah($sidebarCalc['service_amount']) }}</span>
+        </div>
+      @elseif (!$sidebarSetting->tax_enabled && !$sidebarSetting->service_enabled)
+        <div class="d-flex justify-content-between text-muted small mb-2">
+          <span>Service &amp; Tax (Dine-in)</span>
+          <span class="text-success fw-semibold">Free</span>
+        </div>
+      @endif
       <div class="d-flex justify-content-between fw-bold fs-6 text-d8-navy pt-2 border-top mb-3">
         <span>Total Amount</span>
-        <span class="text-d8-caramel fs-5">{{ \App\Helpers\Format::rupiah((float) ($cartTotal ?? 0)) }}</span>
+        <span class="text-d8-caramel fs-5">{{ \App\Helpers\Format::rupiah($sidebarCalc['total']) }}</span>
       </div>
 
       <a href="{{ route('checkout') }}" class="btn btn-d8-navy w-100 py-3 rounded-pill fw-bold text-d8-cream shadow d-flex align-items-center justify-content-center gap-2">

@@ -11,8 +11,8 @@ class AuthController extends Controller
     {
         if (Auth::check()) {
             $user = Auth::user();
-            if ($user->role === 'owner') {
-                return redirect()->route('owner.dashboard');
+            if ($user->role === 'admin') {
+                return redirect()->route('admin.dashboard');
             }
             return redirect()->route('cashier.index');
         }
@@ -30,17 +30,25 @@ class AuthController extends Controller
         $remember = $request->boolean('remember');
 
         if (Auth::attempt($credentials, $remember)) {
+            $user = Auth::user();
+
+            if (!$user->is_active) {
+                Auth::logout();
+                return back()->withErrors([
+                    'email' => 'Akun staff ini sedang dinonaktifkan. Hubungi Admin.',
+                ])->onlyInput('email');
+            }
+
             $request->session()->regenerate();
 
-            $user = Auth::user();
-            if ($user->role === 'owner') {
-                return redirect()->intended(route('owner.dashboard'));
+            if ($user->role === 'admin') {
+                return redirect()->intended(route('admin.dashboard'));
             }
             return redirect()->intended(route('cashier.index'));
         }
 
         return back()->withErrors([
-            'email' => 'The provided credentials do not match our staff records.',
+            'email' => 'Email atau password tidak sesuai dengan data staff.',
         ])->onlyInput('email');
     }
 
@@ -50,6 +58,6 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login')->with('success', 'Logged out successfully.');
+        return redirect()->route('login')->with('success', 'Berhasil logout dari portal.');
     }
 }

@@ -69,6 +69,25 @@
   <!-- Right: Cashier Billing Panel -->
   <aside class="pos-billing-pane">
     
+    <!-- Shift Status Bar -->
+    <div class="px-3 py-2 {{ $activeShift ? 'bg-success-subtle text-success-emphasis' : 'bg-warning-subtle text-warning-emphasis' }} border-bottom d-flex align-items-center justify-content-between">
+      @if ($activeShift)
+        <div class="small fw-bold">
+          <i class="bi bi-safe-fill me-1"></i> Shift Aktif ({{ $activeShift->opened_at->format('H:i') }})
+        </div>
+        <button type="button" class="btn btn-xs btn-outline-danger rounded-pill px-2 py-0 fw-bold" style="font-size: 0.72rem;" data-bs-toggle="modal" data-bs-target="#closeShiftModal">
+          Tutup Shift
+        </button>
+      @else
+        <div class="small fw-bold">
+          <i class="bi bi-exclamation-triangle-fill me-1"></i> Shift Belum Dibuka
+        </div>
+        <button type="button" class="btn btn-xs btn-d8-navy text-d8-cream rounded-pill px-3 py-1 fw-bold" style="font-size: 0.72rem;" data-bs-toggle="modal" data-bs-target="#openShiftModal">
+          Buka Shift
+        </button>
+      @endif
+    </div>
+
     <!-- Billing Header (Dine-in / Takeaway & Table selector) -->
     <div class="p-3 bg-light border-bottom">
       <div class="btn-group w-100 mb-2" role="group">
@@ -114,6 +133,18 @@
         <span>Subtotal</span>
         <span class="fw-bold text-dark" id="posSubtotal">Rp 0</span>
       </div>
+      @if ($setting->tax_enabled)
+        <div class="d-flex justify-content-between text-muted small mb-1">
+          <span>{{ $setting->tax_label }} ({{ $setting->tax_rate }}%)</span>
+          <span class="fw-bold text-dark" id="posTaxAmount">Rp 0</span>
+        </div>
+      @endif
+      @if ($setting->service_enabled)
+        <div class="d-flex justify-content-between text-muted small mb-1">
+          <span>Service ({{ $setting->service_rate }}%)</span>
+          <span class="fw-bold text-dark" id="posServiceAmount">Rp 0</span>
+        </div>
+      @endif
       <div class="d-flex justify-content-between fs-5 fw-bold text-d8-navy mb-3">
         <span>Total Bayar</span>
         <span class="text-d8-caramel fs-4" id="posTotal">Rp 0</span>
@@ -166,12 +197,83 @@
 
 </div>
 
+<!-- Open Shift Modal -->
+<div class="modal fade" id="openShiftModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form action="{{ route('cashier.shift.open') }}" method="POST" class="modal-content rounded-4 border-0 shadow">
+      @csrf
+      <div class="modal-header bg-d8-navy text-white">
+        <h5 class="modal-title font-serif fs-6">Buka Shift Kasir</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="mb-3">
+          <label class="form-label small fw-bold">Modal Awal Laci Kasir (Rp):</label>
+          <input type="number" name="opening_cash" class="form-control form-control-lg fw-bold" value="300000" min="0" required>
+        </div>
+        <div class="mb-0">
+          <label class="form-label small fw-bold">Catatan Shift (Opsional):</label>
+          <input type="text" name="notes" class="form-control" placeholder="e.g. Shift Pagi">
+        </div>
+      </div>
+      <div class="modal-footer bg-light">
+        <button type="button" class="btn btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Batal</button>
+        <button type="submit" class="btn btn-d8-navy text-d8-cream rounded-pill px-4 fw-bold">Mulai Shift</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+@if ($activeShift)
+<!-- Close Shift Modal -->
+<div class="modal fade" id="closeShiftModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form action="{{ route('cashier.shift.close') }}" method="POST" class="modal-content rounded-4 border-0 shadow">
+      @csrf
+      <div class="modal-header bg-d8-navy text-white">
+        <h5 class="modal-title font-serif fs-6">Tutup Shift &amp; Rekap Kas</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="bg-light p-3 rounded-3 border small mb-3">
+          <div class="d-flex justify-content-between mb-1"><span>Modal Awal:</span><span class="fw-bold">{{ \App\Helpers\Format::rupiah((float) $activeShift->opening_cash) }}</span></div>
+          <div class="d-flex justify-content-between mb-1"><span>Penjualan Tunai:</span><span class="fw-bold text-success">{{ \App\Helpers\Format::rupiah((float) $activeShift->cash_sales_total) }}</span></div>
+          <div class="d-flex justify-content-between mb-1"><span>Penjualan QRIS:</span><span class="fw-bold text-primary">{{ \App\Helpers\Format::rupiah((float) $activeShift->qris_sales_total) }}</span></div>
+          <hr class="my-2">
+          <div class="d-flex justify-content-between fw-bold text-d8-navy fs-6">
+            <span>Ekspektasi Tunai di Laci:</span>
+            <span>{{ \App\Helpers\Format::rupiah((float) $activeShift->expected_cash) }}</span>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-bold">Uang Tunai Aktual di Laci (Rp):</label>
+          <input type="number" name="actual_cash" class="form-control form-control-lg fw-bold" value="{{ (float) $activeShift->expected_cash }}" min="0" required>
+        </div>
+        <div class="mb-0">
+          <label class="form-label small fw-bold">Catatan Tutup Shift:</label>
+          <input type="text" name="notes" class="form-control" placeholder="e.g. Laci sesuai">
+        </div>
+      </div>
+      <div class="modal-footer bg-light">
+        <button type="button" class="btn btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Batal</button>
+        <button type="submit" class="btn btn-danger rounded-pill px-4 fw-bold">Tutup Shift Sekarang</button>
+      </div>
+    </form>
+  </div>
+</div>
+@endif
+
 @push('scripts')
 <script>
 const posCart = {
   items: {},
   orderType: 'dine_in',
   paymentMethod: 'cash',
+  hasOpenShift: {{ $activeShift ? 'true' : 'false' }},
+  taxEnabled: {{ $setting->tax_enabled ? 'true' : 'false' }},
+  taxRate: {{ (float) $setting->tax_rate }},
+  serviceEnabled: {{ $setting->service_enabled ? 'true' : 'false' }},
+  serviceRate: {{ (float) $setting->service_rate }},
   subtotal: 0,
   total: 0,
 
@@ -279,10 +381,16 @@ const posCart = {
       listEl.appendChild(div);
     });
 
+    const tax = this.taxEnabled ? Math.round(sub * (this.taxRate / 100)) : 0;
+    const svc = this.serviceEnabled ? Math.round(sub * (this.serviceRate / 100)) : 0;
     this.subtotal = sub;
-    this.total = sub;
+    this.total = sub + tax + svc;
     subtotalEl.textContent = 'Rp ' + sub.toLocaleString('id-ID');
-    totalEl.textContent = 'Rp ' + sub.toLocaleString('id-ID');
+    const taxEl = document.getElementById('posTaxAmount');
+    if (taxEl) taxEl.textContent = 'Rp ' + tax.toLocaleString('id-ID');
+    const svcEl = document.getElementById('posServiceAmount');
+    if (svcEl) svcEl.textContent = 'Rp ' + svc.toLocaleString('id-ID');
+    totalEl.textContent = 'Rp ' + this.total.toLocaleString('id-ID');
     this.calculateChange();
   },
 
@@ -312,6 +420,16 @@ const posCart = {
   },
 
   submitOrder() {
+    if (!this.hasOpenShift) {
+      const openModal = document.getElementById('openShiftModal');
+      if (openModal) {
+        new bootstrap.Modal(openModal).show();
+      } else {
+        alert('Silakan Buka Shift terlebih dahulu sebelum melakukan transaksi.');
+      }
+      return;
+    }
+
     const keys = Object.keys(this.items);
     if (keys.length === 0) {
       alert('Pilih setidaknya 1 item menu terlebih dahulu.');

@@ -122,9 +122,9 @@
             <i class="bi bi-layout-text-window-reverse"></i> Status Meja
           </a>
 
-          @if (auth()->user() && auth()->user()->isOwner())
-            <a href="{{ route('owner.dashboard') }}" class="staff-nav-link text-warning {{ request()->routeIs('owner.*') ? 'active text-dark' : '' }}">
-              <i class="bi bi-shield-shaded"></i> Owner Dashboard
+          @if (auth()->user() && auth()->user()->isAdmin())
+            <a href="{{ route('admin.dashboard') }}" class="staff-nav-link text-warning {{ request()->routeIs('admin.*') ? 'active text-dark' : '' }}">
+              <i class="bi bi-shield-shaded"></i> Admin Panel
             </a>
           @endif
         </nav>
@@ -134,7 +134,7 @@
       <div class="d-flex align-items-center gap-3">
         <div class="d-none d-sm-block text-end text-white">
           <div class="small fw-bold">{{ auth()->user()->name ?? 'Kasir Dneightt' }}</div>
-          <span class="badge {{ auth()->user()->role === 'owner' ? 'bg-warning text-dark' : 'bg-primary' }} small" style="font-size: 0.65rem;">
+          <span class="badge {{ auth()->user()->role === 'admin' ? 'bg-warning text-dark' : 'bg-primary' }} small" style="font-size: 0.65rem;">
             {{ strtoupper(auth()->user()->role ?? 'CASHIER') }}
           </span>
         </div>

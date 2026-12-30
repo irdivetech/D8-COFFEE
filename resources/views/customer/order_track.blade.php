@@ -172,4 +172,36 @@
   </div>
 
 </div>
+
+@push('scripts')
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const statusUrl = @json(route('order.status', ['code' => $order['order_code']]));
+    const completedUrl = @json(route('order.completed', ['code' => $order['order_code']]));
+    let lastOrderStatus = @json($order['order_status'] ?? 'confirmed');
+    let lastPaymentStatus = @json($order['payment_status'] ?? 'pending');
+    let lastTable = @json($order['delivery_table']);
+
+    setInterval(() => {
+      fetch(statusUrl, { headers: { 'Accept': 'application/json' } })
+        .then(res => res.ok ? res.json() : null)
+        .then(data => {
+          if (!data || !data.found) return;
+          if (data.order_status === 'completed') {
+            window.location.href = completedUrl;
+            return;
+          }
+          if (
+            data.order_status !== lastOrderStatus ||
+            data.payment_status !== lastPaymentStatus ||
+            data.delivery_table !== lastTable
+          ) {
+            window.location.reload();
+          }
+        })
+        .catch(() => {});
+    }, 4000);
+  });
+</script>
+@endpush
 @endsection
