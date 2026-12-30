@@ -46,6 +46,11 @@
       Siap Saji ({{ $counts['ready'] }})
     </a>
 
+    <a href="{{ route('cashier.orders', ['status' => 'delivering']) }}" 
+       class="btn btn-sm {{ $currentStatus === 'delivering' ? 'btn-d8-navy text-d8-cream' : 'btn-white border' }} rounded-pill px-3 py-2 fw-semibold">
+      Sedang Diantar ({{ $counts['delivering'] ?? 0 }})
+    </a>
+
     <a href="{{ route('cashier.orders', ['status' => 'completed']) }}" 
        class="btn btn-sm {{ $currentStatus === 'completed' ? 'btn-d8-navy text-d8-cream' : 'btn-white border' }} rounded-pill px-3 py-2 fw-semibold">
       Selesai ({{ $counts['completed'] }})
@@ -180,9 +185,13 @@
                 </div>
               @endif
 
-              <!-- Kitchen Progression Buttons -->
+              <!-- Kitchen Progression Buttons (5 stages matching Customer Tracking) -->
               <div class="d-flex gap-2">
-                @if ($ord->order_status === 'confirmed')
+                @if ($ord->payment_status !== 'paid')
+                  <span class="btn btn-sm btn-light border w-100 py-2 text-muted disabled">
+                    <i class="bi bi-lock-fill me-1"></i> Menunggu Pembayaran
+                  </span>
+                @elseif ($ord->order_status === 'confirmed')
                   <form action="{{ route('cashier.orders.update-status', $ord->id) }}" method="POST" class="flex-grow-1">
                     @csrf
                     <input type="hidden" name="order_status" value="preparing">
@@ -199,6 +208,14 @@
                     </button>
                   </form>
                 @elseif ($ord->order_status === 'ready')
+                  <form action="{{ route('cashier.orders.update-status', $ord->id) }}" method="POST" class="flex-grow-1">
+                    @csrf
+                    <input type="hidden" name="order_status" value="delivering">
+                    <button type="submit" class="btn btn-sm btn-outline-primary w-100 py-2 fw-bold">
+                      <i class="bi bi-person-walking me-1"></i> Antar ke Meja
+                    </button>
+                  </form>
+                @elseif ($ord->order_status === 'delivering')
                   <form action="{{ route('cashier.orders.update-status', $ord->id) }}" method="POST" class="flex-grow-1">
                     @csrf
                     <input type="hidden" name="order_status" value="completed">
@@ -231,4 +248,16 @@
   @endif
 
 </div>
+
+@push('scripts')
+<script>
+  // Auto-refresh KDS every 10s when no payment modal is open
+  setInterval(() => {
+    const openModal = document.querySelector('.modal.show');
+    if (!openModal) {
+      window.location.reload();
+    }
+  }, 10000);
+</script>
+@endpush
 @endsection

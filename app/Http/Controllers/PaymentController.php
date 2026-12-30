@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Cart;
 use App\Models\Order;
+use App\Models\StoreSetting;
 use App\Helpers\Format;
 
 class PaymentController extends Controller
@@ -16,12 +17,13 @@ class PaymentController extends Controller
             return redirect()->route('menu');
         }
 
-        $total = Cart::getTotal();
+        $subtotal = Cart::getSubtotal();
+        $calc = StoreSetting::current()->calculateBreakdown($subtotal);
         $table = session('active_table', config('dneightt.default_table', 'LT1 OUTDOOR/003'));
         $customerName = session('customer_name', 'AFGAN');
 
         return view('customer.payment_select', [
-            'total' => $total,
+            'total' => $calc['total'],
             'table' => $table,
             'customerName' => $customerName
         ]);
@@ -37,15 +39,18 @@ class PaymentController extends Controller
 
         $table = session('active_table', config('dneightt.default_table', 'LT1 OUTDOOR/003'));
         $customerName = session('customer_name', 'AFGAN');
-        $total = Cart::getTotal();
+        $subtotal = Cart::getSubtotal();
+        $calc = StoreSetting::current()->calculateBreakdown($subtotal);
 
         // Create independent transaction order in MySQL
         $order = Order::createWithItems([
             'order_code' => Format::generateOrderCode(),
             'customer_name' => $customerName,
             'delivery_table' => $table,
-            'subtotal' => $total,
-            'total' => $total,
+            'subtotal' => $calc['subtotal'],
+            'tax_amount' => $calc['tax_amount'],
+            'service_amount' => $calc['service_amount'],
+            'total' => $calc['total'],
             'payment_method' => $method,
             'payment_status' => 'pending',
             'order_status' => 'confirmed'

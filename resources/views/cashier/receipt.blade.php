@@ -40,16 +40,22 @@
 
   <div class="no-print">
     <button onclick="window.print()" style="padding: 6px 14px; font-weight: bold; cursor: pointer;">
-      🖨️ Cetak Struk (Print)
+      Cetak Struk (Print)
     </button>
     <a href="{{ route('cashier.orders') }}" style="margin-left: 10px; font-size: 12px;">Kembali ke Console</a>
   </div>
 
   <div class="text-center">
-    <div class="bold" style="font-size: 15px; letter-spacing: 1px;">DNEIGHTT COFFEE</div>
-    <div style="font-size: 9px;">Specialty Coffee &amp; Slow Bar</div>
-    <div style="font-size: 9px;">Jl. Supratman No. 8, Bandung</div>
-    <div style="font-size: 9px;">Telp: 0812-3456-7890</div>
+    <div class="bold" style="font-size: 15px; letter-spacing: 1px;">{{ $setting->store_name ?? 'DNEIGHTT COFFEE' }}</div>
+    @if (!empty($setting->store_tagline))
+      <div style="font-size: 9px;">{{ $setting->store_tagline }}</div>
+    @endif
+    @if (!empty($setting->address))
+      <div style="font-size: 9px;">{{ $setting->address }}</div>
+    @endif
+    @if (!empty($setting->phone))
+      <div style="font-size: 9px;">Telp: {{ $setting->phone }}</div>
+    @endif
   </div>
 
   <div class="double-divider"></div>
@@ -108,10 +114,18 @@
       <td>Subtotal</td>
       <td class="text-right bold">{{ number_format($order->subtotal, 0, ',', '.') }}</td>
     </tr>
-    <tr>
-      <td>Pajak / Servis</td>
-      <td class="text-right">0</td>
-    </tr>
+    @if (($order->tax_amount ?? 0) > 0)
+      <tr>
+        <td>{{ $setting->tax_label ?? 'Pajak' }}</td>
+        <td class="text-right">{{ number_format($order->tax_amount, 0, ',', '.') }}</td>
+      </tr>
+    @endif
+    @if (($order->service_amount ?? 0) > 0)
+      <tr>
+        <td>Service Charge</td>
+        <td class="text-right">{{ number_format($order->service_amount, 0, ',', '.') }}</td>
+      </tr>
+    @endif
     <tr style="font-size: 13px;">
       <td class="bold">TOTAL</td>
       <td class="text-right bold">Rp {{ number_format($order->total, 0, ',', '.') }}</td>
@@ -122,8 +136,12 @@
 
   <div class="text-center" style="margin-top: 10px;">
     <div class="bold">TERIMA KASIH</div>
-    <div style="font-size: 9px;">Nikmati racikan kopi terbaik kami!</div>
-    <div style="font-size: 8px; margin-top: 4px;">WiFi: D8-GUEST / Pass: dneightt88</div>
+    @if (!empty($setting->receipt_footer))
+      <div style="font-size: 9px;">{{ $setting->receipt_footer }}</div>
+    @endif
+    @if (!empty($setting->wifi_info))
+      <div style="font-size: 8px; margin-top: 4px;">WiFi: {{ $setting->wifi_info }}</div>
+    @endif
   </div>
 
 </body>

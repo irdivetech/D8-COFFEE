@@ -19,6 +19,22 @@ class OrderController extends Controller
         ]);
     }
 
+    public function status($code)
+    {
+        $order = Order::find($code);
+        if (!$order) {
+            return response()->json(['found' => false], 404);
+        }
+
+        return response()->json([
+            'found' => true,
+            'order_code' => $order->order_code,
+            'order_status' => $order->order_status,
+            'payment_status' => $order->payment_status,
+            'delivery_table' => $order->delivery_table,
+        ]);
+    }
+
     public function advanceStage($code)
     {
         $order = Order::find($code);

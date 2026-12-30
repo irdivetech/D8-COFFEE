@@ -47,6 +47,7 @@ Route::get('/payment/result/{code}', [PaymentController::class, 'result'])->name
 
 // Frames 14–16: Order Tracking, Change Table & Completed
 Route::get('/order/track/{code}', [OrderController::class, 'track'])->name('order.track');
+Route::get('/order/status/{code}', [OrderController::class, 'status'])->name('order.status');
 Route::post('/order/advance/{code}', [OrderController::class, 'advanceStage'])->name('order.advance');
 Route::get('/order/change-table/{code}', [OrderController::class, 'changeTable'])->name('order.change-table');
 Route::post('/order/update-table/{code}', [OrderController::class, 'updateTable'])->name('order.update-table');
@@ -68,6 +69,8 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 */
 Route::middleware(['auth', 'role:cashier,admin'])->prefix('cashier')->group(function () {
     Route::get('/', [CashierController::class, 'index'])->name('cashier.index');
+    Route::post('/shift/open', [CashierController::class, 'openShift'])->name('cashier.shift.open');
+    Route::post('/shift/close', [CashierController::class, 'closeShift'])->name('cashier.shift.close');
     Route::post('/direct-order', [CashierController::class, 'submitDirectOrder'])->name('cashier.direct-order');
     Route::get('/orders', [CashierController::class, 'orders'])->name('cashier.orders');
     Route::post('/orders/{id}/confirm-payment', [CashierController::class, 'confirmPayment'])->name('cashier.orders.confirm-payment');

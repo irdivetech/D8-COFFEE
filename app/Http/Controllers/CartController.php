@@ -4,20 +4,27 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Cart;
+use App\Models\StoreSetting;
 
 class CartController extends Controller
 {
     public function index()
     {
         $items = Cart::getItems();
-        $total = Cart::getTotal();
+        $subtotal = Cart::getSubtotal();
+        $setting = StoreSetting::current();
+        $calc = $setting->calculateBreakdown($subtotal);
         $count = Cart::getItemCount();
         $table = session('active_table', config('dneightt.default_table', 'LT1 OUTDOOR/003'));
         $customerName = session('customer_name', 'AFGAN');
 
         return view('customer.cart', [
             'items' => $items,
-            'total' => $total,
+            'subtotal' => $subtotal,
+            'taxAmount' => $calc['tax_amount'],
+            'serviceAmount' => $calc['service_amount'],
+            'total' => $calc['total'],
+            'setting' => $setting,
             'count' => $count,
             'table' => $table,
             'customerName' => $customerName
@@ -31,13 +38,19 @@ class CartController extends Controller
             return redirect()->route('menu');
         }
 
-        $total = Cart::getTotal();
+        $subtotal = Cart::getSubtotal();
+        $setting = StoreSetting::current();
+        $calc = $setting->calculateBreakdown($subtotal);
         $table = session('active_table', config('dneightt.default_table', 'LT1 OUTDOOR/003'));
         $customerName = session('customer_name', 'AFGAN');
 
         return view('customer.checkout', [
             'items' => $items,
-            'total' => $total,
+            'subtotal' => $subtotal,
+            'taxAmount' => $calc['tax_amount'],
+            'serviceAmount' => $calc['service_amount'],
+            'total' => $calc['total'],
+            'setting' => $setting,
             'table' => $table,
             'customerName' => $customerName
         ]);

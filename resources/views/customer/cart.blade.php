@@ -152,13 +152,27 @@
           
           <div class="d-flex justify-content-between text-muted mb-2">
             <span>Items Subtotal ({{ $count }} items)</span>
-            <span class="fw-bold text-dark">{{ \App\Helpers\Format::rupiah((float) $total) }}</span>
+            <span class="fw-bold text-dark">{{ \App\Helpers\Format::rupiah((float) ($subtotal ?? $total)) }}</span>
           </div>
 
-          <div class="d-flex justify-content-between text-muted mb-2">
-            <span>Service &amp; Table Dine-in</span>
-            <span class="text-success fw-bold">FREE</span>
-          </div>
+          @if (!empty($setting) && $setting->tax_enabled && ($taxAmount ?? 0) > 0)
+            <div class="d-flex justify-content-between text-muted mb-2">
+              <span>{{ $setting->tax_label }} ({{ $setting->tax_rate }}%)</span>
+              <span class="fw-bold text-dark">{{ \App\Helpers\Format::rupiah((float) $taxAmount) }}</span>
+            </div>
+          @endif
+
+          @if (!empty($setting) && $setting->service_enabled && ($serviceAmount ?? 0) > 0)
+            <div class="d-flex justify-content-between text-muted mb-2">
+              <span>Service Charge ({{ $setting->service_rate }}%)</span>
+              <span class="fw-bold text-dark">{{ \App\Helpers\Format::rupiah((float) $serviceAmount) }}</span>
+            </div>
+          @elseif (empty($setting) || (!$setting->tax_enabled && !$setting->service_enabled))
+            <div class="d-flex justify-content-between text-muted mb-2">
+              <span>Service &amp; Table Dine-in</span>
+              <span class="text-success fw-bold">FREE</span>
+            </div>
+          @endif
 
           <hr class="my-3">
 

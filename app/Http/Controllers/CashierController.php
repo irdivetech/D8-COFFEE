@@ -5,15 +5,40 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Product;
 use App\Models\Category;
-use App\Models\Subcategory;
 use App\Models\DiningTable;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\StoreSetting;
+use App\Models\CashierShift;
 use App\Helpers\Format;
 use Illuminate\Support\Facades\DB;
 
 class CashierController extends Controller
 {
+    private function getActiveShift(): ?CashierShift
+    {
+        return CashierShift::where('user_id', auth()->id())
+            ->where('status', 'open')
+            ->latest('id')
+            ->first();
+    }
+
+    private function recordOrderToShift(?CashierShift $shift, Order $order): void
+    {
+        if (!$shift) {
+            return;
+        }
+
+        if ($order->payment_method === 'cash') {
+            $shift->cash_sales_total += (float) $order->total;
+            $shift->expected_cash = (float) $shift->opening_cash + (float) $shift->cash_sales_total;
+        } else {
+            $shift->qris_sales_total += (float) $order->total;
+        }
+        $shift->total_orders += 1;
+        $shift->save();
+    }
+
     /**
      * Layar POS Kasir Utama (Direct Order Taking)
      */
@@ -35,6 +60,8 @@ class CashierController extends Controller
 
         $products = $productQuery->orderBy('category_id')->orderBy('name')->get();
         $tables = DiningTable::where('is_active', true)->orderBy('table_code')->get();
+        $setting = StoreSetting::current();
+        $activeShift = $this->getActiveShift();
 
         return view('cashier.pos', [
             'categories' => $categories,
@@ -42,7 +69,70 @@ class CashierController extends Controller
             'search' => $search,
             'products' => $products,
             'tables' => $tables,
+            'setting' => $setting,
+            'activeShift' => $activeShift,
         ]);
+    }
+
+    /**
+     * Buka Shift Kasir (Modal Awal)
+     */
+    public function openShift(Request $request)
+    {
+        if ($this->getActiveShift()) {
+            return redirect()->back()->with('error', 'Anda sudah memiliki shift yang sedang terbuka.');
+        }
+
+        $data = $request->validate([
+            'opening_cash' => 'required|numeric|min:0',
+            'notes' => 'nullable|string|max:255',
+        ]);
+
+        CashierShift::create([
+            'user_id' => auth()->id(),
+            'opening_cash' => (float) $data['opening_cash'],
+            'cash_sales_total' => 0,
+            'qris_sales_total' => 0,
+            'expected_cash' => (float) $data['opening_cash'],
+            'total_orders' => 0,
+            'status' => 'open',
+            'notes' => $data['notes'] ?? null,
+            'opened_at' => now(),
+        ]);
+
+        return redirect()->back()->with('success', 'Shift kasir dibuka dengan modal awal ' . Format::rupiah((float) $data['opening_cash']));
+    }
+
+    /**
+     * Tutup Shift Kasir (Rekap & Selisih Laci)
+     */
+    public function closeShift(Request $request)
+    {
+        $shift = $this->getActiveShift();
+        if (!$shift) {
+            return redirect()->back()->with('error', 'Tidak ada shift aktif untuk ditutup.');
+        }
+
+        $data = $request->validate([
+            'actual_cash' => 'required|numeric|min:0',
+            'notes' => 'nullable|string|max:255',
+        ]);
+
+        $actualCash = (float) $data['actual_cash'];
+        $expectedCash = (float) $shift->opening_cash + (float) $shift->cash_sales_total;
+        $diff = $actualCash - $expectedCash;
+
+        $shift->expected_cash = $expectedCash;
+        $shift->actual_cash = $actualCash;
+        $shift->cash_difference = $diff;
+        $shift->status = 'closed';
+        $shift->closed_at = now();
+        if (!empty($data['notes'])) {
+            $shift->notes = trim(($shift->notes ? $shift->notes . ' | ' : '') . $data['notes']);
+        }
+        $shift->save();
+
+        return redirect()->back()->with('success', 'Shift kasir berhasil ditutup. Selisih kas: ' . Format::rupiah($diff));
     }
 
     /**
@@ -59,6 +149,17 @@ class CashierController extends Controller
             'items' => 'required|array|min:1',
         ]);
 
+        $shift = $this->getActiveShift();
+        if (!$shift) {
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Silakan Buka Shift terlebih dahulu sebelum melakukan transaksi.',
+                ], 422);
+            }
+            return redirect()->back()->with('error', 'Silakan Buka Shift terlebih dahulu.');
+        }
+
         $orderType = $data['order_type'];
         $tableCode = $orderType === 'dine_in' ? ($data['table_code'] ?? 'BAR COUNTER/001') : 'TAKEAWAY';
         $customerName = !empty(trim($data['customer_name'] ?? '')) ? trim($data['customer_name']) : 'Direct Guest';
@@ -68,23 +169,29 @@ class CashierController extends Controller
         foreach ($data['items'] as $it) {
             $subtotal += ((float) $it['price']) * ((int) $it['qty']);
         }
-        $total = $subtotal;
+
+        $calc = StoreSetting::current()->calculateBreakdown($subtotal);
+        $taxAmount = $calc['tax_amount'];
+        $serviceAmount = $calc['service_amount'];
+        $total = $calc['total'];
 
         $cashReceived = (float) ($data['cash_received'] ?? $total);
         $change = max(0, $cashReceived - $total);
 
-        // Transaction
-        $order = DB::transaction(function () use ($tableCode, $customerName, $paymentMethod, $subtotal, $total, $data) {
+        $order = DB::transaction(function () use ($tableCode, $customerName, $paymentMethod, $subtotal, $taxAmount, $serviceAmount, $total, $shift, $data) {
             $order = Order::create([
                 'order_code' => Format::generateOrderCode(),
                 'customer_name' => $customerName,
                 'delivery_table' => $tableCode,
                 'previous_table' => null,
                 'subtotal' => $subtotal,
+                'tax_amount' => $taxAmount,
+                'service_amount' => $serviceAmount,
                 'total' => $total,
                 'payment_method' => $paymentMethod,
-                'payment_status' => 'paid', // Cashier direct order is collected immediately
+                'payment_status' => 'paid',
                 'order_status' => 'confirmed',
+                'shift_id' => $shift->id,
                 'paid_at' => now(),
             ]);
 
@@ -101,10 +208,12 @@ class CashierController extends Controller
                 ]);
             }
 
+            $this->recordOrderToShift($shift, $order);
+
             return $order;
         });
 
-        if ($request->ajax()) {
+        if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
                 'success' => true,
                 'order_code' => $order->order_code,
@@ -141,6 +250,7 @@ class CashierController extends Controller
             'confirmed' => Order::where('order_status', 'confirmed')->count(),
             'preparing' => Order::where('order_status', 'preparing')->count(),
             'ready' => Order::where('order_status', 'ready')->count(),
+            'delivering' => Order::where('order_status', 'delivering')->count(),
             'completed' => Order::where('order_status', 'completed')->count(),
         ];
 
@@ -159,15 +269,24 @@ class CashierController extends Controller
         $order = Order::findOrFail($id);
         $cashReceived = (float) $request->input('cash_received', $order->total);
         $change = max(0, $cashReceived - $order->total);
+        $shift = $this->getActiveShift();
 
+        $wasPending = ($order->payment_status !== 'paid');
         $order->payment_status = 'paid';
         $order->paid_at = now();
+        if ($shift && !$order->shift_id) {
+            $order->shift_id = $shift->id;
+        }
         if ($order->order_status === 'pending') {
             $order->order_status = 'confirmed';
         }
         $order->save();
 
-        if ($request->ajax()) {
+        if ($wasPending && $shift) {
+            $this->recordOrderToShift($shift, $order);
+        }
+
+        if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
                 'success' => true,
                 'change' => $change,
@@ -192,7 +311,7 @@ class CashierController extends Controller
             $order->save();
         }
 
-        if ($request->ajax()) {
+        if ($request->ajax() || $request->wantsJson()) {
             return response()->json(['success' => true, 'new_status' => $nextStatus]);
         }
 
@@ -205,7 +324,12 @@ class CashierController extends Controller
     public function printReceipt($id)
     {
         $order = Order::with('items')->findOrFail($id);
-        return view('cashier.receipt', ['order' => $order]);
+        $setting = StoreSetting::current();
+
+        return view('cashier.receipt', [
+            'order' => $order,
+            'setting' => $setting,
+        ]);
     }
 
     /**
@@ -215,7 +339,6 @@ class CashierController extends Controller
     {
         $tables = DiningTable::where('is_active', true)->orderBy('table_code')->get();
 
-        // Get active orders per table
         $activeOrders = Order::whereIn('order_status', ['confirmed', 'preparing', 'ready', 'delivering'])
             ->with('items')
             ->get()

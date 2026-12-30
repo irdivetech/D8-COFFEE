@@ -65,7 +65,9 @@ class Order extends Model
             $customerName = trim($orderData['customer_name'] ?? (session('customer_name') ?? 'AFGAN'));
             $table = trim($orderData['delivery_table'] ?? ($orderData['table'] ?? (session('active_table') ?? 'LT1 OUTDOOR/003')));
             $subtotal = (float) ($orderData['subtotal'] ?? 0);
-            $total = (float) ($orderData['total'] ?? $subtotal);
+            $taxAmount = (float) ($orderData['tax_amount'] ?? 0);
+            $serviceAmount = (float) ($orderData['service_amount'] ?? 0);
+            $total = (float) ($orderData['total'] ?? ($subtotal + $taxAmount + $serviceAmount));
             $paymentMethod = $orderData['payment_method'] ?? 'qris';
             $paymentStatus = $orderData['payment_status'] ?? 'pending';
             $orderStatus = $orderData['order_status'] ?? 'confirmed';
@@ -76,10 +78,13 @@ class Order extends Model
                 'delivery_table' => $table,
                 'previous_table' => null,
                 'subtotal' => $subtotal,
+                'tax_amount' => $taxAmount,
+                'service_amount' => $serviceAmount,
                 'total' => $total,
                 'payment_method' => $paymentMethod,
                 'payment_status' => $paymentStatus,
                 'order_status' => $orderStatus,
+                'shift_id' => $orderData['shift_id'] ?? null,
                 'notes' => $orderData['notes'] ?? null,
                 'paid_at' => ($paymentStatus === 'paid') ? now() : null,
             ]);
